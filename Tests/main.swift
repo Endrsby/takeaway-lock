@@ -1,6 +1,6 @@
 import Foundation
 
-// Run with: swiftc Sources/{Schedule,TrustedTime,Timelock,HiddenCode}.swift Tests/main.swift -o /tmp/t && /tmp/t
+// Run with: swiftc Sources/{Schedule,TrustedTime,Timelock,HiddenCode,Savings,Prices,Reminders}.swift Tests/main.swift -o /tmp/t && /tmp/t
 var calendar = Calendar(identifier: .gregorian)
 calendar.timeZone = TimeZone(identifier: "Europe/London")!
 func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
@@ -28,6 +28,60 @@ check("summer time", evening.blockedUntil(summer), calendar.date(byAdding: .minu
 let real = await TrustedTime.shared.now()
 guard let real, abs(real.timeIntervalSinceNow) < 60 else { print("FAIL real time: \(String(describing: real))"); exit(1) }
 print("ok real time")
+
+// Changing hours: added ones count at once, removed ones stay for 24 hours of real time.
+let monday = at(21, 17)
+var rules = Rules(evening)
+rules.choose(Schedule(days: evening.days, start: 19 * 60, end: evening.end), at: monday)
+check("first choice is instant", rules.blockedUntil(at(21, 18, 30)), nil)
+rules = Rules(evening, chosen: true)
+rules.choose(Schedule(days: evening.days, start: 17 * 60, end: evening.end), at: monday)
+check("added hour is instant", rules.blockedUntil(monday), at(21, 23))
+guard rules.all.count == 1 else { print("FAIL wider hours should replace the old ones"); exit(1) }
+rules = Rules(evening, chosen: true)
+rules.choose(Schedule(days: [], start: evening.start, end: evening.end), at: monday)
+check("removed hours stay", rules.blockedUntil(at(21, 20)), at(21, 23))
+check("removed hours go", rules.blockedUntil(at(22, 18, 30)), nil)
+// Asking again must not restart or shorten the wait.
+rules.choose(Schedule(days: [], start: 60, end: 120), at: at(21, 22))
+check("asking again keeps the wait", rules.blockedUntil(at(21, 22, 30)), at(21, 23))
+rules.choose(evening, at: at(21, 23, 30))
+guard rules.all == Rules(evening).all else { print("FAIL putting hours back: \(rules.all)"); exit(1) }
+// Adding then removing can't be used to clear hours early.
+rules = Rules(evening, chosen: true)
+rules.choose(Schedule(days: evening.days, start: 17 * 60, end: evening.end), at: monday)
+rules.choose(Schedule(days: [], start: 60, end: 120), at: monday)
+check("no way round", rules.blockedUntil(at(21, 20)), at(21, 23))
+// Moving hours blocks both sets until the wait ends.
+rules = Rules(evening, chosen: true)
+rules.choose(Schedule(days: evening.days, start: 22 * 60, end: 2 * 60), at: monday)
+check("moved hours join up", rules.blockedUntil(at(21, 18)), at(22, 2))
+
+// Savings
+var savings = Savings()
+savings.start(at(21, 12))
+for minute in 0..<5 { savings.avoid(at(21, 19, minute), price: 10) }
+savings.avoid(at(22, 1), price: 10)
+guard savings.total == 10 else { print("FAIL one evening counted as \(savings.total)"); exit(1) }
+savings.avoid(at(22, 19), price: 12)
+guard savings.total == 22, savings.days(at(23, 12)) == 2 else { print("FAIL savings: \(savings)"); exit(1) }
+savings.hadTakeaway(at(22, 21))
+guard savings.total == 10, savings.days(at(23, 12)) == 1 else { print("FAIL had a takeaway: \(savings)"); exit(1) }
+print("ok savings")
+
+// Prices
+for cuisine in Prices.cuisines {
+    for region in Prices.regions where !(3...25).contains(Prices.typical(cuisine, in: region).price) {
+        print("FAIL price of \(cuisine) in \(region)"); exit(1)
+    }
+}
+print("ok prices")
+
+// The signing date, read from a profile wrapped in other bytes.
+let profile = Data([0x30, 0xff, 0x00]) + (try PropertyListSerialization.data(
+    fromPropertyList: ["ExpirationDate": at(28, 9)], format: .xml, options: 0)) + Data([0xff, 0x01])
+check("signing date", Signing.expiry(in: profile), at(28, 9))
+check("no signing date", Signing.expiry(in: Data([1, 2, 3])), nil)
 
 // The hidden passcode: what gets typed must leave exactly the real digits, and never submit early.
 for _ in 0..<5000 {

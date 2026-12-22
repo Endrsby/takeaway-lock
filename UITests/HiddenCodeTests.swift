@@ -1,12 +1,67 @@
 import XCTest
 
 final class HiddenCodeTests: XCTestCase {
+    /// The main screen, typical prices, the redirect test, and removing hours.
+    @MainActor
+    func testMainScreen() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        allowNotifications()
+        XCTAssert(app.buttons["I had a takeaway"].waitForExistence(timeout: 30))
+        shoot("a-main")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Usual order'")).firstMatch.tap()
+        XCTAssert(app.buttons["Done"].waitForExistence(timeout: 5))
+        shoot("b-prices")
+        app.buttons["Done"].tap()
+
+        // The first choice is free, and taking hours away after that is not.
+        app.swipeUp()
+        app.buttons["Save"].tap()
+        app.swipeDown()
+        app.switches["Monday"].switches.firstMatch.tap()
+        app.swipeUp()
+        XCTAssert(app.staticTexts["You're removing blocked hours, so the old ones stay for 24 more hours."].waitForExistence(timeout: 5))
+        app.buttons["Save"].tap()
+        XCTAssert(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'The hours you removed stay blocked until'")).firstMatch.waitForExistence(timeout: 5))
+        shoot("c-removed")
+
+        // Nothing opens the check here, so the test has to report that.
+        app.buttons["Test the redirect"].tap()
+        shoot("d-testing")
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssert(app.staticTexts["The redirect didn't run."].waitForExistence(timeout: 15))
+        shoot("e-stopped")
+    }
+
+    @MainActor
+    func testBlockedScreen() throws {
+        let app = XCUIApplication()
+        // Blocks all day, every day.
+        let rules = #"{"all":[{"schedule":{"days":[1,2,3,4,5,6,7],"start":0,"end":0}}],"chosen":true}"#
+        app.launchArguments = ["-rules", "<" + rules.utf8.map { String(format: "%02x", $0) }.joined() + ">"]
+        app.launch()
+        allowNotifications()
+        XCTAssert(app.staticTexts["No takeaway right now"].waitForExistence(timeout: 30))
+        XCTAssert(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Blocked until'")).firstMatch.waitForExistence(timeout: 30))
+        XCTAssertFalse(app.buttons["Save"].exists)
+        shoot("f-blocked")
+    }
+
+    @MainActor
+    private func allowNotifications() {
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        if allow.waitForExistence(timeout: 8) { allow.tap() }
+    }
+
     /// Makes a hidden passcode the way a person would, leaving the app while it is read out.
     @MainActor
     func testMakingAHiddenPasscode() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launch()
+        allowNotifications()
         XCTAssert(app.buttons["Hidden passcode"].waitForExistence(timeout: 30))
         shoot("1-start")
         app.buttons["Hidden passcode"].tap()

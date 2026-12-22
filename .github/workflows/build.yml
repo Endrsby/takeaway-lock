@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test the schedule, internet time and timelock
         run: |
-          swiftc Sources/{Schedule,TrustedTime,Timelock,HiddenCode}.swift Tests/main.swift -o /tmp/t
+          swiftc Sources/{Schedule,TrustedTime,Timelock,HiddenCode,Savings,Prices,Reminders}.swift Tests/main.swift -o /tmp/t
           # iPhone apps run JavaScript without its fast compiler, so test it that way.
           JSC_useJIT=false /tmp/t
       - run: brew install xcodegen && xcodegen

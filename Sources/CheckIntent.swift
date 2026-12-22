@@ -12,10 +12,19 @@ struct CheckTakeawayLock: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
         // Saved first, so "started" with no result means the check ran but was cut short.
         LastCheck.save("started")
+        // Starts the "hasn't run for days" count again.
+        await Reminders.refresh()
         // If the real time can't be confirmed, treat it as blocked: delivery apps need the internet anyway.
-        if let now = await TrustedTime.shared.now(), Schedule.load().blockedUntil(now) == nil {
-            LastCheck.save("not blocked")
-            return .result(value: false)
+        if let now = await TrustedTime.shared.now() {
+            guard Rules.load().blockedUntil(now) != nil else {
+                LastCheck.save("not blocked")
+                return .result(value: false)
+            }
+            if !RedirectTest.isRunning {
+                var savings = Savings.load()
+                savings.avoid(now, price: UsualOrder.load().price)
+                savings.save()
+            }
         }
         guard systemContext.currentMode.canContinueInForeground else {
             LastCheck.save("blocked, but iOS didn't allow switching")
@@ -45,11 +54,31 @@ struct TakeawayLockShortcuts: AppShortcutsProvider {
 
 /// What happened the last time the automation ran, shown in the app so a silent failure can be seen.
 enum LastCheck {
-    private static let key = "lastCheck"
+    private static let key = "lastCheck", countKey = "checkCount"
 
+    /// Call with "started" first, then with how it went.
     static func save(_ outcome: String) {
-        UserDefaults.standard.set("\(Date.now.formatted(date: .abbreviated, time: .standard)): \(outcome)", forKey: key)
+        let defaults = UserDefaults.standard
+        if outcome == "started" { defaults.set(count + 1, forKey: countKey) }
+        defaults.set("\(Date.now.formatted(date: .abbreviated, time: .standard)): \(outcome)", forKey: key)
     }
 
     static var text: String { UserDefaults.standard.string(forKey: key) ?? "never" }
+
+    /// How many checks have ever run. Unlike a time, this can't be confused by a clock change.
+    static var count: Int { UserDefaults.standard.integer(forKey: countKey) }
+}
+
+/// A test the person starts, then opens a delivery app. If no check runs, the redirect has stopped.
+enum RedirectTest {
+    private static let key = "testStartedAtCount"
+
+    static var isRunning: Bool { UserDefaults.standard.object(forKey: key) != nil }
+
+    static func start() { UserDefaults.standard.set(LastCheck.count, forKey: key) }
+
+    static func stop() { UserDefaults.standard.removeObject(forKey: key) }
+
+    /// Whether a check has run since the test began.
+    static var passed: Bool { isRunning && LastCheck.count > UserDefaults.standard.integer(forKey: key) }
 }

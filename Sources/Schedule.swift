@@ -27,19 +27,101 @@ struct Schedule: Codable, Equatable {
         return latest
     }
 
+    /// Whether every minute `other` blocks is blocked by this one too.
+    func covers(_ other: Schedule) -> Bool {
+        other.minutes.isSubset(of: minutes)
+    }
+
+    /// Every blocked minute of a week, counted from the start of Sunday.
+    private var minutes: Set<Int> {
+        let length = end <= start ? end + 1440 - start : end - start
+        return Set(days.flatMap { day in
+            (0..<length).map { ((day - 1) * 1440 + start + $0) % 10080 }
+        })
+    }
+
     private static func time(_ minutes: Int, on day: Date, _ calendar: Calendar) -> Date? {
         calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: day)
     }
 }
 
-extension Schedule {
-    private static let key = "schedule"
+/// The hours in force. Added hours count straight away; removed ones stay for a day.
+/// All times passed in must be the real time, so a clock change can't skip the wait.
+struct Rules: Codable, Equatable {
+    struct Rule: Codable, Equatable {
+        var schedule: Schedule
+        /// When it stops applying, or nil if it is the current choice.
+        var expires: Date?
+    }
 
-    static func load() -> Schedule {
-        guard let data = UserDefaults.standard.data(forKey: key),
-              let saved = try? JSONDecoder().decode(Schedule.self, from: data)
-        else { return Schedule() }
-        return saved
+    static let wait: TimeInterval = 24 * 3600
+
+    private(set) var all: [Rule]
+    /// Whether hours have ever been chosen. Until then there is nothing to wait for.
+    private(set) var chosen: Bool
+
+    init(_ schedule: Schedule = Schedule(), chosen: Bool = false) {
+        all = [Rule(schedule: schedule)]
+        self.chosen = chosen
+    }
+
+    /// The latest choice, shown for editing.
+    var current: Schedule { all.last?.schedule ?? Schedule() }
+
+    /// When the last of the removed hours goes, or nil if none are waiting.
+    func removedHoursEnd(_ now: Date) -> Date? {
+        all.compactMap(\.expires).filter { $0 > now }.max()
+    }
+
+    func blockedUntil(_ now: Date, calendar: Calendar = TrustedTime.calendar) -> Date? {
+        var end: Date?
+        // One rule can start before another ends, so look again from each end found.
+        for _ in 0..<20 {
+            let from = end ?? now
+            let next = all.compactMap { rule -> Date? in
+                guard rule.expires.map({ from < $0 }) ?? true,
+                      let until = rule.schedule.blockedUntil(from, calendar: calendar) else { return nil }
+                return min(until, rule.expires ?? until)
+            }.max()
+            guard let next else { break }
+            end = next
+        }
+        return end
+    }
+
+    /// Whether switching to `schedule` would leave any hours waiting to be removed.
+    func removesHours(_ schedule: Schedule) -> Bool {
+        chosen && all.contains { $0.expires == nil && !schedule.covers($0.schedule) }
+    }
+
+    mutating func choose(_ schedule: Schedule, at now: Date) {
+        if chosen {
+            all = all.compactMap { rule in
+                if let expires = rule.expires, expires <= now { return nil }
+                if schedule.covers(rule.schedule) { return nil }
+                return Rule(schedule: rule.schedule, expires: rule.expires ?? now.addingTimeInterval(Self.wait))
+            }
+        } else {
+            all = []
+        }
+        all.append(Rule(schedule: schedule))
+        chosen = true
+    }
+}
+
+extension Rules {
+    private static let key = "rules"
+
+    static func load() -> Rules {
+        let defaults = UserDefaults.standard
+        if let data = defaults.data(forKey: key), let saved = try? JSONDecoder().decode(Rules.self, from: data) {
+            return saved
+        }
+        // Hours saved by version 1.4 and earlier.
+        if let data = defaults.data(forKey: "schedule"), let old = try? JSONDecoder().decode(Schedule.self, from: data) {
+            return Rules(old, chosen: true)
+        }
+        return Rules()
     }
 
     func save() {
