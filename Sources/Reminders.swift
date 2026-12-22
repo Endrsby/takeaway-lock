@@ -20,7 +20,7 @@ enum Reminders {
             for days in [2, 1] {
                 await schedule(
                     "signing\(days)",
-                    title: "Takeaway Lock stops working in \(days == 1 ? "a day" : "\(days) days")",
+                    title: "Doorstop stops working in \(days == 1 ? "a day" : "\(days) days")",
                     body: "Connect to your PC and refresh it in Sideloadly.",
                     after: expires.timeIntervalSince(now) - Double(days) * 86400
                 )
@@ -30,7 +30,7 @@ enum Reminders {
         await schedule(
             "quiet",
             title: "Is the redirect still working?",
-            body: "It hasn't run for \(quietDays) days. Open Takeaway Lock and press Test the redirect.",
+            body: "It hasn't run for \(quietDays) days. Open Doorstop and press Test the redirect.",
             after: Double(quietDays) * 86400
         )
     }

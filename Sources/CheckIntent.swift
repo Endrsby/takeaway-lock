@@ -3,9 +3,10 @@ import Foundation
 
 /// Run by a Shortcuts automation each time a delivery app opens.
 /// Outside blocked hours it finishes silently; during them it brings this app to the front.
+/// Keep this type's name: the person's automation finds the check by it.
 struct CheckTakeawayLock: AppIntent {
-    static let title: LocalizedStringResource = "Check Takeaway Lock"
-    static let description = IntentDescription("Opens Takeaway Lock if delivery apps are blocked right now.")
+    static let title: LocalizedStringResource = "Check Doorstop"
+    static let description = IntentDescription("Opens Doorstop if delivery apps are blocked right now.")
     static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
 
     /// Returns whether it is blocked, so a shortcut can also act on it (for example, Go to Home Screen).
@@ -46,7 +47,7 @@ struct TakeawayLockShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: CheckTakeawayLock(),
             phrases: ["Check \(.applicationName)"],
-            shortTitle: "Check Takeaway Lock",
+            shortTitle: "Check Doorstop",
             systemImageName: "lock.fill"
         )
     }

@@ -256,7 +256,7 @@ enum PhotoSaver {
     nonisolated static func save(_ photos: [URL]) async -> String {
         let access = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
         guard access == .authorized || access == .limited else {
-            return "Allow Takeaway Lock to add photos in Settings, then try again."
+            return "Allow Doorstop to add photos in Settings, then try again."
         }
         do {
             try await PHPhotoLibrary.shared().performChanges { @Sendable in
