@@ -238,7 +238,7 @@ struct HiddenCodeView: View {
 
     private func reveal(_ code: LockedCode) {
         run("Couldn't get the key. Check your internet and try again in a minute.") {
-            revealed[code.id] = try await SpareCopy.shared.open(code, at: now) { try await Timelock().unlock(code.cipher) }
+            revealed[code.id] = try await SpareCopy.shared.open(code, at: now) { [cipher = code.cipher] in try await Timelock().unlock(cipher) }
         }
     }
 

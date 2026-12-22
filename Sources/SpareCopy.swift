@@ -36,7 +36,7 @@ struct SpareCopy {
     func has(_ code: LockedCode) -> Bool { FileManager.default.fileExists(atPath: file(code).path(percentEncoded: false)) }
 
     /// Opens the online lock, or the spare if that fails and its extra day has passed.
-    func open(_ code: LockedCode, at now: Date?, online: () async throws -> String) async throws -> String {
+    func open(_ code: LockedCode, at now: Date?, online: @Sendable () async throws -> String) async throws -> String {
         do {
             return try await online()
         } catch {

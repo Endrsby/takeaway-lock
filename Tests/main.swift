@@ -177,7 +177,7 @@ try spares.save("0427", for: spareCode)
 guard spares.read(spareCode, at: at(22, 12)) == nil, spares.read(spareCode, at: at(22, 13)) == "0427",
       spares.read(LockedCode(cipher: "abd", made: at(21, 12), opens: at(21, 13)), at: at(28, 12)) == nil else { print("FAIL spare"); exit(1) }
 struct Offline: Error {}
-let offline: () async throws -> String = { throw Offline() }
+let offline: @Sendable () async throws -> String = { throw Offline() }
 guard try await spares.open(spareCode, at: at(22, 13), online: offline) == "0427",
       try await spares.open(spareCode, at: at(22, 13), online: { "online" }) == "online",
       (try? await spares.open(spareCode, at: at(22, 12), online: offline)) == nil,
