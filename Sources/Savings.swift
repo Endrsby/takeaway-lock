@@ -1,6 +1,7 @@
 import Foundation
 
-/// Takeaways avoided and days without one. An estimate: it can't see what is actually ordered.
+/// The savings goal and the takeaway diary. Three amounts are kept apart: money the person says they
+/// have put aside, money they say they spent, and an estimate from takeaways the redirect stopped.
 struct Savings: Codable, Equatable {
     /// The price of each takeaway avoided, by the day it was avoided. One a day at most,
     /// so opening Deliveroo five times in an evening still counts once.
@@ -8,7 +9,61 @@ struct Savings: Codable, Equatable {
     /// The first day of the streak.
     private(set) var since: Date?
 
+    /// Avoided days whose money has since been put aside.
+    private var settled: Set<Date> = []
+    /// Newest last.
+    private(set) var putAside: [Entry] = []
+    private(set) var spent: [Entry] = []
+    var goal = Goal()
+
+    struct Goal: Codable, Equatable {
+        var name = ""
+        var target = 0.0
+    }
+
+    struct Entry: Codable, Equatable, Identifiable {
+        var id = UUID()
+        var date: Date
+        var amount: Double
+    }
+
+    /// Everything the redirect has stopped, put aside or not.
     var total: Double { avoided.values.reduce(0, +) }
+
+    /// Avoided takeaways whose money hasn't been put aside yet, oldest first.
+    private var unsettled: [(day: Date, price: Double)] {
+        avoided.filter { !settled.contains($0.key) }.sorted { $0.key < $1.key }.map { ($0.key, $0.value) }
+    }
+
+    var waitingCount: Int { unsettled.count }
+    var waiting: Double { unsettled.reduce(0) { $0 + $1.price } }
+
+    var totalPutAside: Double { putAside.reduce(0) { $0 + $1.amount } }
+    var toGo: Double { max(0, goal.target - totalPutAside) }
+
+    /// How much of the goal is really there, from 0 to 1. Estimates never count.
+    var progress: Double { goal.target > 0 ? min(1, totalPutAside / goal.target) : 0 }
+
+    func spent(inMonthOf now: Date) -> Double {
+        spent.filter { TrustedTime.calendar.isDate($0.date, equalTo: now, toGranularity: .month) }.reduce(0) { $0 + $1.amount }
+    }
+
+    /// Records money the person has moved, and ticks off as many avoided takeaways as it covers.
+    mutating func putAside(_ amount: Double, at now: Date) {
+        guard amount > 0 else { return }
+        putAside.append(Entry(date: now, amount: amount))
+        var left = amount
+        for skipped in unsettled {
+            guard skipped.price <= left + 0.005 else { break }
+            settled.insert(skipped.day)
+            left -= skipped.price
+        }
+    }
+
+    mutating func remove(_ entry: Entry) {
+        putAside.removeAll { $0.id == entry.id }
+        spent.removeAll { $0.id == entry.id }
+    }
 
     func days(_ now: Date) -> Int {
         guard let since else { return 0 }
@@ -25,8 +80,9 @@ struct Savings: Codable, Equatable {
         if avoided[day] == nil { avoided[day] = price }
     }
 
-    /// Starts the streak again, and takes back anything counted today.
-    mutating func hadTakeaway(_ now: Date) {
+    /// Records a takeaway, starts the streak again, and takes back anything counted today.
+    mutating func hadTakeaway(_ now: Date, cost: Double) {
+        if cost > 0 { spent.append(Entry(date: now, amount: cost)) }
         since = Self.day(now)
         avoided[Self.day(now)] = nil
     }

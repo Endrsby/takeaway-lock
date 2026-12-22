@@ -65,9 +65,27 @@ savings.avoid(at(22, 1), price: 10)
 guard savings.total == 10 else { print("FAIL one evening counted as \(savings.total)"); exit(1) }
 savings.avoid(at(22, 19), price: 12)
 guard savings.total == 22, savings.days(at(23, 12)) == 2 else { print("FAIL savings: \(savings)"); exit(1) }
-savings.hadTakeaway(at(22, 21))
+savings.hadTakeaway(at(22, 21), cost: 15)
 guard savings.total == 10, savings.days(at(23, 12)) == 1 else { print("FAIL had a takeaway: \(savings)"); exit(1) }
 print("ok savings")
+
+// The goal: only money put aside counts, and it ticks off skipped takeaways it covers.
+savings = Savings()
+savings.goal = .init(name: "A weekend away", target: 100)
+for day in 21...23 { savings.avoid(at(day, 19), price: 12) }
+guard savings.progress == 0, savings.waiting == 36, savings.waitingCount == 3 else { print("FAIL estimate counted: \(savings)"); exit(1) }
+savings.putAside(24, at: at(23, 20))
+guard savings.totalPutAside == 24, savings.toGo == 76, savings.waitingCount == 1, savings.total == 36 else { print("FAIL put aside: \(savings)"); exit(1) }
+savings.putAside(5, at: at(23, 21))
+guard savings.waitingCount == 1, savings.totalPutAside == 29 else { print("FAIL small amount: \(savings)"); exit(1) }
+savings.remove(savings.putAside[1])
+savings.hadTakeaway(at(23, 22), cost: 18)
+guard savings.totalPutAside == 24, savings.waitingCount == 0, savings.spent(inMonthOf: at(24, 9)) == 18 else { print("FAIL spend: \(savings)"); exit(1) }
+guard savings.spent(inMonthOf: at(24, 9).addingTimeInterval(20 * 86400)) == 0 else { print("FAIL next month"); exit(1) }
+savings.putAside(500, at: at(24, 9))
+guard savings.progress == 1, savings.toGo == 0 else { print("FAIL goal reached: \(savings)"); exit(1) }
+guard try JSONDecoder().decode(Savings.self, from: JSONEncoder().encode(savings)) == savings else { print("FAIL saving to disk"); exit(1) }
+print("ok goal")
 
 // The dinner nudge
 var plan = Plan()

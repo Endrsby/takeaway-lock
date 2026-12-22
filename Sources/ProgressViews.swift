@@ -21,7 +21,7 @@ struct SavingsSection: View {
             Button("I had a takeaway") { confirming = true }
                 .confirmationDialog("Start your days again from today?", isPresented: $confirming, titleVisibility: .visible) {
                     Button("Yes, start again") {
-                        savings.hadTakeaway(now)
+                        savings.hadTakeaway(now, cost: order.price)
                         savings.save()
                     }
                 }
