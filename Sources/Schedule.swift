@@ -10,7 +10,7 @@ struct Schedule: Codable, Equatable {
     var end = 23 * 60
 
     /// When the current block ends, or nil if nothing is blocked at `now`.
-    func blockedUntil(_ now: Date, calendar: Calendar = .current) -> Date? {
+    func blockedUntil(_ now: Date, calendar: Calendar = TrustedTime.calendar) -> Date? {
         let today = calendar.startOfDay(for: now)
         var latest: Date?
         // A block that started yesterday can still be running.

@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Test the schedule
-        run: swiftc Sources/Schedule.swift Tests/main.swift -o /tmp/t && /tmp/t
+        run: swiftc Sources/Schedule.swift Sources/TrustedTime.swift Tests/main.swift -o /tmp/t && /tmp/t
       - run: brew install xcodegen && xcodegen
       - name: Build without signing (Sideloadly signs it)
         run: >

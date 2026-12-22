@@ -8,35 +8,51 @@ struct TakeawayLockApp: App {
     }
 
     var body: some Scene {
-        WindowGroup {
-            // Re-checks every second so the screen changes as soon as a block starts or ends.
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                RootView(now: context.date)
-            }
-        }
+        WindowGroup { RootView() }
     }
 }
 
 struct RootView: View {
-    let now: Date
+    /// The real time, or nil until it has been confirmed.
+    @State private var now: Date?
     @State private var schedule = Schedule.load()
 
     var body: some View {
-        if let until = schedule.blockedUntil(now) {
-            BlockedView(until: until)
-        } else {
-            ScheduleView(saved: $schedule)
+        Group {
+            if let now {
+                if let until = schedule.blockedUntil(now) {
+                    BlockedView(detail: "Blocked until \(Self.clock.string(from: until))")
+                } else {
+                    ScheduleView(saved: $schedule)
+                }
+            } else {
+                BlockedView(detail: "Checking the real time. This needs the internet.")
+            }
+        }
+        // Keeps the screen up to date as blocks start and end.
+        .task {
+            while !Task.isCancelled {
+                now = await TrustedTime.shared.now()
+                try? await Task.sleep(for: .seconds(1))
+            }
         }
     }
+
+    private static let clock: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.timeZone = TrustedTime.calendar.timeZone
+        formatter.dateFormat = "HH:mm"
+        return formatter
+    }()
 }
 
 struct BlockedView: View {
-    let until: Date
+    let detail: String
 
     var body: some View {
         VStack(spacing: 16) {
             Text("No takeaway right now").font(.largeTitle.bold())
-            Text("Blocked until \(until.formatted(date: .omitted, time: .shortened))").font(.title2)
+            Text(detail).font(.title2)
             Text("Last check: \(LastCheck.text)").font(.footnote).padding(.top, 24)
         }
         .multilineTextAlignment(.center)
@@ -68,11 +84,15 @@ struct ScheduleView: View {
                 } header: {
                     Text("Hours")
                 } footer: {
-                    Text("You can't change these while a block is running.")
+                    Text("UK time. You can't change these while a block is running.")
                 }
                 Button("Save") {
-                    draft.save()
-                    saved = draft
+                    Task {
+                        // Checked again here so a block that has just started can't be edited away.
+                        guard let now = await TrustedTime.shared.now(), saved.blockedUntil(now) == nil else { return }
+                        draft.save()
+                        saved = draft
+                    }
                 }
                 .disabled(draft == saved)
                 Section("Last check") {

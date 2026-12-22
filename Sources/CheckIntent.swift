@@ -10,7 +10,8 @@ struct CheckTakeawayLock: AppIntent {
 
     /// Returns whether it is blocked, so a shortcut can also act on it (for example, Go to Home Screen).
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
-        guard Schedule.load().blockedUntil(.now) != nil else {
+        // If the real time can't be confirmed, treat it as blocked: delivery apps need the internet anyway.
+        if let now = await TrustedTime.shared.now(), Schedule.load().blockedUntil(now) == nil {
             LastCheck.save("not blocked")
             return .result(value: false)
         }
