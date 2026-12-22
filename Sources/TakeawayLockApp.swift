@@ -1,7 +1,12 @@
+import AppIntents
 import SwiftUI
 
 @main
 struct TakeawayLockApp: App {
+    init() {
+        TakeawayLockShortcuts.updateAppShortcutParameters()
+    }
+
     var body: some Scene {
         WindowGroup {
             // Re-checks every second so the screen changes as soon as a block starts or ends.

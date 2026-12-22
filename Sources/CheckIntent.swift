@@ -16,3 +16,15 @@ struct CheckTakeawayLock: AppIntent {
         return .result(value: true)
     }
 }
+
+/// Registers the check with the system, so Shortcuts lists it under this app without being set up first.
+struct TakeawayLockShortcuts: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(
+            intent: CheckTakeawayLock(),
+            phrases: ["Check \(.applicationName)"],
+            shortTitle: "Check Takeaway Lock",
+            systemImageName: "lock.fill"
+        )
+    }
+}
