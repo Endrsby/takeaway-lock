@@ -1,7 +1,10 @@
 name: Build app
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches-ignore: [builds]
+  workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: macos-26
@@ -25,3 +28,10 @@ jobs:
           name: TakeawayLock
           path: TakeawayLock.ipa
           if-no-files-found: error
+      - name: Save the app file on the builds branch
+        run: |
+          mkdir /tmp/out && cp TakeawayLock.ipa /tmp/out/ && cd /tmp/out
+          git init -q -b builds
+          git add TakeawayLock.ipa
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Build $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" builds
