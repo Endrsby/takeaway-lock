@@ -17,22 +17,23 @@ struct SavingsSection: View {
             LabeledContent("Days without a takeaway", value: "\(savings.days(now))")
             LabeledContent("Money saved, about", value: savings.total.pounds)
             Button("Usual order: \(order.price.pounds)") { choosing = true }
+                .sheet(isPresented: $choosing) { UsualOrderView(order: $order) }
             Button("I had a takeaway") { confirming = true }
+                .confirmationDialog("Start your days again from today?", isPresented: $confirming, titleVisibility: .visible) {
+                    Button("Yes, start again") {
+                        savings.hadTakeaway(now)
+                        savings.save()
+                    }
+                }
         } footer: {
             Text("Counts one order for each day the redirect stops you.")
         }
+        // Sheets go on the buttons: on a section, SwiftUI would repeat them for every row.
         .onAppear {
             savings = .load()
             savings.start(now)
             savings.save()
         }
-        .confirmationDialog("Start your days again from today?", isPresented: $confirming, titleVisibility: .visible) {
-            Button("Yes, start again") {
-                savings.hadTakeaway(now)
-                savings.save()
-            }
-        }
-        .sheet(isPresented: $choosing) { UsualOrderView(order: $order) }
     }
 }
 

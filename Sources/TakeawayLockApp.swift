@@ -68,7 +68,8 @@ struct BlockedView: View {
             Text(detail).font(.title2)
             if let now {
                 let savings = Savings.load()
-                Text("\(savings.days(now)) days without a takeaway.\nAbout \(savings.total.pounds) saved.")
+                let days = savings.days(now)
+                Text("\(days) \(days == 1 ? "day" : "days") without a takeaway.\nAbout \(savings.total.pounds) saved.")
                     .font(.title3.bold())
                     .padding(.vertical, 16)
                 HealthNotes(now: now).font(.footnote)
