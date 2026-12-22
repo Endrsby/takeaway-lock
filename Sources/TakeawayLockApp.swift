@@ -61,28 +61,62 @@ struct BlockedView: View {
     let now: Date?
     let lastCheck: String
     @Binding var showingCode: Bool
+    @State private var plan = Plan.load()
+    @State private var showingPlan = false
 
     var body: some View {
-        VStack(spacing: 16) {
-            Text("No takeaway right now").font(.largeTitle.bold())
-            Text(detail).font(.title2)
-            if let now {
-                let savings = Savings.load()
-                let days = savings.days(now)
-                Text("\(days) \(days == 1 ? "day" : "days") without a takeaway.\nAbout \(savings.total.pounds) saved.")
-                    .font(.title3.bold())
-                    .padding(.vertical, 16)
-                HealthNotes(now: now).font(.footnote)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("No takeaway right now").font(.largeTitle.bold())
+                    Text(detail).font(.title3)
+                }
+                if !plan.trimmedReason.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Why you're stopping").font(.headline)
+                        Text(plan.trimmedReason).font(.title.bold())
+                    }
+                }
+                if !plan.realMeals.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Have this instead").font(.headline)
+                        ForEach(Array(plan.realMeals.enumerated()), id: \.offset) { Text($0.element).font(.title2) }
+                    }
+                }
+                if let now {
+                    let savings = Savings.load()
+                    let days = savings.days(now)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("About \(savings.total.pounds) saved").font(.title2.bold())
+                        Text("\(days) \(days == 1 ? "day" : "days") without a takeaway")
+                    }
+                }
+                VStack(alignment: .leading, spacing: 14) {
+                    Button(plan.trimmedReason.isEmpty && plan.realMeals.isEmpty ? "Add your reason and meals" : "Change your reason and meals") {
+                        showingPlan = true
+                    }
+                    Button("Hidden passcode") { showingCode = true }
+                    RedirectTestView()
+                    if let now { HealthNotes(now: now) }
+                    Text("Last check: \(lastCheck)")
+                }
+                .font(.subheadline)
+                .tint(.black)
+                .buttonStyle(UnderlinedButton())
             }
-            RedirectTestView().bold()
-            Button("Hidden passcode") { showingCode = true }.bold()
-            Text("Last check: \(lastCheck)").font(.footnote).padding(.top, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(24)
         }
-        .multilineTextAlignment(.center)
         .foregroundStyle(.black)
-        .padding()
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(red: 1, green: 0.77, blue: 0.18))
+        .sheet(isPresented: $showingPlan, onDismiss: { plan = .load() }) { PlanView() }
+    }
+}
+
+/// A plain text button that still looks tappable on yellow.
+struct UnderlinedButton: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.bold().underline().opacity(configuration.isPressed ? 0.5 : 1)
     }
 }
 
@@ -92,11 +126,16 @@ struct ScheduleView: View {
     let lastCheck: String
     @Binding var showingCode: Bool
     @State private var draft = Rules.load().current
+    @State private var showingPlan = false
 
     var body: some View {
         NavigationStack {
             Form {
                 SavingsSection(now: now)
+                Section {
+                    Button("My reason, meals and nudge") { showingPlan = true }
+                        .sheet(isPresented: $showingPlan) { PlanView() }
+                }
                 Section("Days") {
                     ForEach([2, 3, 4, 5, 6, 7, 1], id: \.self) { day in
                         Toggle(Calendar.current.weekdaySymbols[day - 1], isOn: Binding(
@@ -106,8 +145,8 @@ struct ScheduleView: View {
                     }
                 }
                 Section {
-                    DatePicker("From", selection: time(\.start), displayedComponents: .hourAndMinute)
-                    DatePicker("To", selection: time(\.end), displayedComponents: .hourAndMinute)
+                    DatePicker("From", selection: $draft.start.asTime, displayedComponents: .hourAndMinute)
+                    DatePicker("To", selection: $draft.end.asTime, displayedComponents: .hourAndMinute)
                     Button("Save", action: save).disabled(draft == rules.current && rules.chosen)
                 } header: {
                     Text("Hours")
@@ -139,20 +178,7 @@ struct ScheduleView: View {
             guard let now = await TrustedTime.shared.now(), !rules.chosen || rules.blockedUntil(now) == nil else { return }
             rules.choose(draft, at: now)
             rules.save()
+            await Reminders.refreshNudges()
         }
-    }
-
-    private func time(_ path: WritableKeyPath<Schedule, Int>) -> Binding<Date> {
-        let calendar = Calendar.current
-        return Binding(
-            get: {
-                let minutes = draft[keyPath: path]
-                return calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: .now) ?? .now
-            },
-            set: {
-                let parts = calendar.dateComponents([.hour, .minute], from: $0)
-                draft[keyPath: path] = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
-            }
-        )
     }
 }

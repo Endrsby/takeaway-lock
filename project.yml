@@ -19,8 +19,8 @@ targets:
       INFOPLIST_KEY_CFBundleDisplayName: Takeaway Lock
       INFOPLIST_KEY_UILaunchScreen_Generation: YES
       INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
-      MARKETING_VERSION: "1.5"
-      CURRENT_PROJECT_VERSION: "6"
+      MARKETING_VERSION: "1.6"
+      CURRENT_PROJECT_VERSION: "7"
       SWIFT_VERSION: "6.0"
       TARGETED_DEVICE_FAMILY: "1"
   UITests:

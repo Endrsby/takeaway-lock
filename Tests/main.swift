@@ -1,6 +1,6 @@
 import Foundation
 
-// Run with: swiftc Sources/{Schedule,TrustedTime,Timelock,HiddenCode,Savings,Prices,Reminders}.swift Tests/main.swift -o /tmp/t && /tmp/t
+// Run with: swiftc Sources/{Schedule,TrustedTime,Timelock,HiddenCode,Savings,Prices,Plan,Reminders}.swift Tests/main.swift -o /tmp/t && /tmp/t
 var calendar = Calendar(identifier: .gregorian)
 calendar.timeZone = TimeZone(identifier: "Europe/London")!
 func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
@@ -68,6 +68,19 @@ guard savings.total == 22, savings.days(at(23, 12)) == 2 else { print("FAIL savi
 savings.hadTakeaway(at(22, 21))
 guard savings.total == 10, savings.days(at(23, 12)) == 1 else { print("FAIL had a takeaway: \(savings)"); exit(1) }
 print("ok savings")
+
+// The dinner nudge
+var plan = Plan()
+let nudge = plan.nudgeTimes(for: Schedule(days: [2, 6], start: 18 * 60, end: 23 * 60))
+guard nudge.map(\.weekday) == [2, 6], nudge.allSatisfy({ $0.hour == 17 && $0.minute == 0 }) else { print("FAIL nudge: \(nudge)"); exit(1) }
+guard plan.nudgeText == "Decide now, before you're starving." else { print("FAIL text: \(plan.nudgeText)"); exit(1) }
+plan.chosenTime = 16 * 60 + 30
+plan.meals = ["Pasta", " ", "eggs on toast "]
+guard plan.nudgeTimes(for: evening).first?.hour == 16, plan.nudgeTimes(for: evening).first?.minute == 30,
+      plan.nudgeText == "You could have Pasta or eggs on toast." else { print("FAIL nudge: \(plan.nudgeText)"); exit(1) }
+plan.nudges = false
+guard plan.nudgeTimes(for: evening).isEmpty else { print("FAIL nudge off"); exit(1) }
+print("ok nudge")
 
 // Prices
 for cuisine in Prices.cuisines {

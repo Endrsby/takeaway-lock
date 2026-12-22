@@ -1,7 +1,7 @@
 import Foundation
 import UserNotifications
 
-/// Warnings for the two ways the app can stop working without anyone noticing.
+/// Warnings for the two ways the app can stop working without anyone noticing, and the nudge before dinner.
 enum Reminders {
     /// How long without a check before saying so.
     static let quietDays = 3
@@ -10,6 +10,7 @@ enum Reminders {
     static func ask() async {
         _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
         await refresh()
+        await refreshNudges()
     }
 
     /// Replaces the waiting reminders. Called whenever the app or a check runs, so they always count from the latest one.
@@ -31,6 +32,21 @@ enum Reminders {
             body: "It hasn't run for \(quietDays) days. Open Takeaway Lock and press Test the redirect.",
             after: Double(quietDays) * 86400
         )
+    }
+
+    /// Replaces the dinner nudges. Called when the app opens and when the plan or the hours change.
+    static func refreshNudges() async {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: (1...7).map { "nudge\($0)" })
+        let plan = Plan.load()
+        let content = UNMutableNotificationContent()
+        content.title = "What's for dinner?"
+        content.body = plan.nudgeText
+        content.sound = .default
+        for time in plan.nudgeTimes(for: Rules.load().current) {
+            let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: true)
+            try? await center.add(UNNotificationRequest(identifier: "nudge\(time.weekday ?? 0)", content: content, trigger: trigger))
+        }
     }
 
     private static func schedule(_ id: String, title: String, body: String, after seconds: TimeInterval) async {

@@ -12,7 +12,10 @@ final class HiddenCodeTests: XCTestCase {
         shoot("a-main")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Usual order'")).firstMatch.tap()
         XCTAssert(app.buttons["Done"].waitForExistence(timeout: 5))
-        shoot("b-prices")
+        app.buttons["Done"].tap()
+        app.buttons["My reason, meals and nudge"].tap()
+        XCTAssert(app.switches["Ask me what's for dinner"].waitForExistence(timeout: 5))
+        shoot("b-plan")
         app.buttons["Done"].tap()
 
         // The first choice is free, and taking hours away after that is not.
@@ -24,15 +27,13 @@ final class HiddenCodeTests: XCTestCase {
         XCTAssert(app.staticTexts["You're removing blocked hours, so the old ones stay for 24 more hours."].waitForExistence(timeout: 5))
         app.buttons["Save"].tap()
         XCTAssert(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'The hours you removed stay blocked until'")).firstMatch.waitForExistence(timeout: 5))
-        shoot("c-removed")
 
         // Nothing opens the check here, so the test has to report that.
         app.buttons["Test the redirect"].tap()
-        shoot("d-testing")
-        XCUIDevice.shared.press(.home)
+                XCUIDevice.shared.press(.home)
         app.activate()
         XCTAssert(app.staticTexts["The redirect didn't run."].waitForExistence(timeout: 15))
-        shoot("e-stopped")
+        shoot("c-stopped")
     }
 
     @MainActor
@@ -46,6 +47,19 @@ final class HiddenCodeTests: XCTestCase {
         XCTAssert(app.staticTexts["No takeaway right now"].waitForExistence(timeout: 30))
         XCTAssert(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Blocked until'")).firstMatch.waitForExistence(timeout: 30))
         XCTAssertFalse(app.buttons["Save"].exists)
+        shoot("e-blocked-empty")
+
+        app.buttons["Add your reason and meals"].tap()
+        for (field, text) in [("My reason", "I want to be able to afford a weekend away"), ("Meal 1", "Pasta and pesto"), ("Meal 2", "Eggs on toast")] {
+            let box = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@", field)).firstMatch
+            XCTAssert(box.waitForExistence(timeout: 5), field)
+            box.tap()
+            box.typeText(text)
+        }
+        shoot("d-plan")
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssert(app.staticTexts["Pasta and pesto"].waitForExistence(timeout: 5))
+        XCTAssert(app.staticTexts["I want to be able to afford a weekend away"].exists)
         shoot("f-blocked")
     }
 
