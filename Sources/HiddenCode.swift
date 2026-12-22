@@ -37,11 +37,11 @@ enum Typing {
 
     static func randomCode() -> [Int] { (0..<4).map { _ in Int.random(in: 0...9) } }
 
-    /// iOS submits on the fourth digit, so a wrong digit is always deleted before the real one is typed.
+    /// iOS submits on the fourth digit, so wrong digits only go before the first three, each deleted straight away.
     static func keys(for code: [Int]) -> [Key] {
-        let decoys = Set(code.indices.shuffled().prefix(3))
+        let decoys = (0..<3).map { _ in Int.random(in: 0..<3) }
         return code.enumerated().flatMap { index, digit -> [Key] in
-            decoys.contains(index) ? [.digit(.random(in: 0...9)), .delete, .digit(digit)] : [.digit(digit)]
+            decoys.filter { $0 == index }.flatMap { _ in [.digit(.random(in: 0...9)), .delete] } + [.digit(digit)]
         }
     }
 }
