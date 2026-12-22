@@ -156,7 +156,7 @@ struct HiddenCodeView: View {
     private func read() {
         run("Your iPhone couldn't read it out. Try again.") {
             reading = false
-            try await speaker.play(Speaker.script(for: digits)) { reading = false }
+            try speaker.play(Speaker.script(for: digits)) { reading = false }
             reading = true
         }
     }
@@ -171,7 +171,7 @@ struct HiddenCodeView: View {
         problem = ""
         busy = true
         Task {
-            do { try await work() } catch { problem = failure }
+            do { try await work() } catch { problem = "\(failure) (\(error))" }
             busy = false
         }
     }

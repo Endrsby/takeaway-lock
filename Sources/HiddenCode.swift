@@ -27,10 +27,11 @@ enum Typing {
         case digit(Int)
         case delete
 
-        var spoken: String {
+        /// The name of the recording that says it.
+        var clip: String {
             switch self {
             case .digit(let digit): "\(digit)"
-            case .delete: "Delete"
+            case .delete: "delete"
             }
         }
     }

@@ -18,7 +18,7 @@ jobs:
           swiftc Sources/{Schedule,TrustedTime,Timelock,HiddenCode,Savings,Prices,UsualOrder,Diary,Plan,Reminders}.swift Tests/main.swift -o /tmp/t
           # iPhone apps run JavaScript without its fast compiler, so test it that way.
           JSC_useJIT=false /tmp/t
-      - run: brew install xcodegen && xcodegen
+      - run: Tools/voice.sh && brew install xcodegen && xcodegen
       - name: Build without signing (Sideloadly signs it)
         run: >
           xcodebuild -project TakeawayLock.xcodeproj -scheme TakeawayLock -configuration Release
@@ -45,7 +45,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - run: brew install xcodegen && xcodegen
+      - run: Tools/voice.sh && brew install xcodegen && xcodegen
       - name: Use the app in a simulator
         run: |
           set -o pipefail
