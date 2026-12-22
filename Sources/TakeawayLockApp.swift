@@ -16,23 +16,25 @@ struct RootView: View {
     /// The real time, or nil until it has been confirmed.
     @State private var now: Date?
     @State private var schedule = Schedule.load()
+    @State private var lastCheck = LastCheck.text
 
     var body: some View {
         Group {
             if let now {
                 if let until = schedule.blockedUntil(now) {
-                    BlockedView(detail: "Blocked until \(Self.clock.string(from: until))")
+                    BlockedView(detail: "Blocked until \(Self.clock.string(from: until))", lastCheck: lastCheck)
                 } else {
-                    ScheduleView(saved: $schedule)
+                    ScheduleView(saved: $schedule, lastCheck: lastCheck)
                 }
             } else {
-                BlockedView(detail: "Checking the real time. This needs the internet.")
+                BlockedView(detail: "Checking the real time. This needs the internet.", lastCheck: lastCheck)
             }
         }
         // Keeps the screen up to date as blocks start and end.
         .task {
             while !Task.isCancelled {
                 now = await TrustedTime.shared.now()
+                lastCheck = LastCheck.text
                 try? await Task.sleep(for: .seconds(1))
             }
         }
@@ -48,12 +50,13 @@ struct RootView: View {
 
 struct BlockedView: View {
     let detail: String
+    let lastCheck: String
 
     var body: some View {
         VStack(spacing: 16) {
             Text("No takeaway right now").font(.largeTitle.bold())
             Text(detail).font(.title2)
-            Text("Last check: \(LastCheck.text)").font(.footnote).padding(.top, 24)
+            Text("Last check: \(lastCheck)").font(.footnote).padding(.top, 24)
         }
         .multilineTextAlignment(.center)
         .foregroundStyle(.black)
@@ -65,6 +68,7 @@ struct BlockedView: View {
 
 struct ScheduleView: View {
     @Binding var saved: Schedule
+    let lastCheck: String
     @State private var draft = Schedule.load()
 
     var body: some View {
@@ -96,7 +100,7 @@ struct ScheduleView: View {
                 }
                 .disabled(draft == saved)
                 Section("Last check") {
-                    Text(LastCheck.text)
+                    Text(lastCheck)
                 }
             }
             .navigationTitle("Takeaway Lock")
