@@ -16,12 +16,12 @@ struct SavingsSection: View {
         Section {
             LabeledContent("Days without a takeaway", value: "\(savings.days(now))")
             LabeledContent("Money saved, about", value: savings.total.pounds)
-            Button("Usual order: \(order.price.pounds)") { choosing = true }
+            Button("Each skipped takeaway saves about \(order.saving.pounds)") { choosing = true }
                 .sheet(isPresented: $choosing) { UsualOrderView(order: $order) }
             Button("I had a takeaway") { confirming = true }
                 .confirmationDialog("Start your days again from today?", isPresented: $confirming, titleVisibility: .visible) {
                     Button("Yes, start again") {
-                        savings.hadTakeaway(now, cost: order.price)
+                        savings.hadTakeaway(now, cost: order.takeaway)
                         savings.save()
                     }
                 }
@@ -37,46 +37,75 @@ struct SavingsSection: View {
     }
 }
 
+/// Shows how each saving is worked out, and lets every part of it be changed.
 struct UsualOrderView: View {
     @Binding var order: UsualOrder
-    @State private var own = ""
+    @State private var lastOrder = ""
+    @State private var homeMeal = ""
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
+                    if let last = order.lastOrder {
+                        LabeledContent("Your last order", value: last.pounds)
+                    } else {
+                        LabeledContent("\(order.cuisine), \(order.typical.pounds) x \(order.people)", value: order.takeaway.pounds)
+                    }
+                    LabeledContent("Less dinner at home, \(order.homeMeal.pounds) x \(order.people)", value: "-" + order.home.pounds)
+                    LabeledContent("Saved each time, about", value: order.saving.pounds).bold()
+                }
+                Section {
+                    Stepper("Ordering for \(order.people)", value: $order.people, in: 1...12)
+                    amount("Total, in pounds", $lastOrder)
+                } header: {
+                    Text("What your last order came to")
+                } footer: {
+                    Text("This is the best figure to use. Look it up in Deliveroo, Uber Eats or Just Eat, fees included.")
+                }
+                Section {
                     Picker("Region", selection: $order.region) {
                         ForEach(Prices.regions, id: \.self) { Text($0) }
                     }
                     Picker("Takeaway", selection: $order.cuisine) {
-                        ForEach(Prices.cuisines, id: \.self) { Text($0) }
+                        ForEach(Prices.cuisines, id: \.self) { cuisine in
+                            Text("\(cuisine), \(Prices.typical(cuisine, in: order.region).price.pounds)").tag(cuisine)
+                        }
                     }
-                }
-                Section("Typical prices") {
-                    ForEach(Prices.cuisines, id: \.self) { cuisine in
-                        let typical = Prices.typical(cuisine, in: order.region)
-                        LabeledContent(typical.regional || order.region == Prices.regions[0] ? cuisine : "\(cuisine) (UK)", value: typical.price.pounds)
-                    }
-                }
-                Section {
-                    TextField("My usual order, in pounds", text: $own)
-                        .keyboardType(.decimalPad)
                 } header: {
-                    Text("Or use your own")
+                    Text("Or use a typical price")
                 } footer: {
                     Text(Prices.source)
                 }
+                Section {
+                    amount("For one person, in pounds", $homeMeal)
+                } header: {
+                    Text("Dinner at home")
+                } footer: {
+                    Text("Starts at \(UsualOrder.typicalHomeMeal.pounds), a rough share of what UK households spend on food at home (Defra, year to March 2025). Dinner may cost you more.")
+                }
             }
-            .navigationTitle("Usual order")
+            .navigationTitle("What you save")
             .toolbar { Button("Done") { dismiss() } }
-            .onAppear { own = order.own.map { String(format: "%.2f", $0) } ?? "" }
-            .onChange(of: own) {
-                let value = Double(own.replacingOccurrences(of: ",", with: "."))
-                order.own = value.flatMap { $0 > 0 && $0 < 1000 ? $0 : nil }
+            .onAppear {
+                lastOrder = order.lastOrder.map(Self.text) ?? ""
+                homeMeal = Self.text(order.homeMeal)
             }
+            .onChange(of: lastOrder) { order.lastOrder = Self.number(lastOrder).flatMap { $0 > 0 ? $0 : nil } }
+            .onChange(of: homeMeal) { order.homeMeal = Self.number(homeMeal) ?? UsualOrder.typicalHomeMeal }
             .onChange(of: order) { order.save() }
         }
+    }
+
+    private func amount(_ title: String, _ text: Binding<String>) -> some View {
+        TextField(title, text: text).keyboardType(.decimalPad)
+    }
+
+    private static func text(_ value: Double) -> String { String(format: "%.2f", value) }
+
+    private static func number(_ text: String) -> Double? {
+        Double(text.replacingOccurrences(of: ",", with: ".")).flatMap { (0..<1000).contains($0) ? $0 : nil }
     }
 }
 

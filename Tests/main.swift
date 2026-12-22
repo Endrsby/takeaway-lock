@@ -1,6 +1,6 @@
 import Foundation
 
-// Run with: swiftc Sources/{Schedule,TrustedTime,Timelock,HiddenCode,Savings,Prices,Plan,Reminders}.swift Tests/main.swift -o /tmp/t && /tmp/t
+// Run with: swiftc Sources/{Schedule,TrustedTime,Timelock,HiddenCode,Savings,Prices,UsualOrder,Plan,Reminders}.swift Tests/main.swift -o /tmp/t && /tmp/t
 var calendar = Calendar(identifier: .gregorian)
 calendar.timeZone = TimeZone(identifier: "Europe/London")!
 func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
@@ -107,6 +107,20 @@ for cuisine in Prices.cuisines {
     }
 }
 print("ok prices")
+
+// What each skipped takeaway saves
+var order = UsualOrder()
+order.cuisine = "Chinese"
+order.region = "London"
+order.people = 2
+func near(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 0.001 }
+guard near(order.takeaway, 22), near(order.saving, 22 - 3.2) else { print("FAIL saving: \(order.saving)"); exit(1) }
+order.lastOrder = 31.5
+order.homeMeal = 3
+guard near(order.takeaway, 31.5), near(order.saving, 25.5) else { print("FAIL last order: \(order.saving)"); exit(1) }
+order.lastOrder = 4
+guard order.saving == 0 else { print("FAIL saving below zero"); exit(1) }
+print("ok saving")
 
 // The signing date, read from a profile wrapped in other bytes.
 let profile = Data([0x30, 0xff, 0x00]) + (try PropertyListSerialization.data(

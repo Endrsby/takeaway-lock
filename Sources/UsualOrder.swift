@@ -1,14 +1,24 @@
 import Foundation
 
-/// What the person would normally have spent, used to estimate the money saved.
+/// How much staying in saves: the takeaway they'd have ordered, less making dinner at home.
 struct UsualOrder: Codable, Equatable {
+    /// UK households spent £33.63 per person a week on food and drink at home (Defra, Family Food, year to March 2025).
+    /// Shared over 21 meals that is about £1.60, which is probably low for a dinner, so it can be changed.
+    static let typicalHomeMeal = 1.6
+
     var region = Prices.regions[0]
     var cuisine = Prices.cuisines[0]
-    /// The person's own price, which always wins over the typical.
-    var own: Double?
+    var people = 1
+    /// What a whole order really came to, fees included. Always wins over the typical price.
+    var lastOrder: Double?
+    /// For one person.
+    var homeMeal = typicalHomeMeal
 
+    /// One main, for one person.
     var typical: Double { Prices.typical(cuisine, in: region).price }
-    var price: Double { own ?? typical }
+    var takeaway: Double { lastOrder ?? typical * Double(people) }
+    var home: Double { homeMeal * Double(people) }
+    var saving: Double { max(0, takeaway - home) }
 }
 
 extension UsualOrder {

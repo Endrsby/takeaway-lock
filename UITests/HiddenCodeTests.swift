@@ -10,12 +10,14 @@ final class HiddenCodeTests: XCTestCase {
         allowNotifications()
         XCTAssert(app.buttons["I had a takeaway"].waitForExistence(timeout: 30))
         shoot("a-main")
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Usual order'")).firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Each skipped takeaway saves'")).firstMatch.tap()
         XCTAssert(app.buttons["Done"].waitForExistence(timeout: 5))
+        app.buttons["Increment"].firstMatch.tap()
+        XCTAssert(app.staticTexts["Indian, £10.16 x 2"].waitForExistence(timeout: 5))
+        shoot("b-saving")
         app.buttons["Done"].tap()
         app.buttons["My reason, meals and nudge"].tap()
         XCTAssert(app.switches["Ask me what's for dinner"].waitForExistence(timeout: 5))
-        shoot("b-plan")
         app.buttons["Done"].tap()
 
         // The first choice is free, and taking hours away after that is not.

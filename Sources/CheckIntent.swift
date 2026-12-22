@@ -22,7 +22,7 @@ struct CheckTakeawayLock: AppIntent {
             }
             if !RedirectTest.isRunning {
                 var savings = Savings.load()
-                savings.avoid(now, price: UsualOrder.load().price)
+                savings.avoid(now, price: UsualOrder.load().saving)
                 savings.save()
             }
         }
