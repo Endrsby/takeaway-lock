@@ -20,6 +20,7 @@ struct SettingsView: View {
                     NavigationLink { HoursView() } label: {
                         SettingsRow(icon: "clock", title: "Blocked days and hours", detail: store.rules.chosen ? store.rules.current.summary : "Not chosen yet")
                     }
+                    .accessibilityIdentifier("Blocked days and hours")
                     row(.code, "lock", "Hidden passcode", codeDetail)
                 }
                 Section("Goal and money") {

@@ -52,7 +52,9 @@ final class HiddenCodeTests: XCTestCase {
         XCTAssert(app.staticTexts["2 home meals, 1 takeaway"].waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 1)
         shoot("d-diary")
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Eggs on toast'")).firstMatch.tap()
+        // The stamp behind this page has a similar label, so take the one in front.
+        let meals = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Eggs on toast'"))
+        meals.element(boundBy: meals.count - 1).tap()
         XCTAssert(app.buttons["Save to Photos"].waitForExistence(timeout: 5))
         app.buttons["Save to Photos"].tap()
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"].firstMatch
