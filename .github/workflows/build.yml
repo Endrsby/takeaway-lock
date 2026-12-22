@@ -5,9 +5,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
 jobs:
   build:
-    runs-on: macos-26-intel
+    runs-on: xcode-27
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -39,7 +41,7 @@ jobs:
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Build $GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" builds
   screens:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -47,7 +49,7 @@ jobs:
       - name: Use the app in a simulator
         run: |
           set -o pipefail
-          device=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | endswith("iOS-27-2")) | .value[] | select(.name == "iPhone 17")][0].udid')
           xcrun simctl boot "$device" && xcrun simctl bootstatus "$device" && xcrun simctl addmedia "$device" UITests/Photos/*.jpg
           xcodebuild test -project TakeawayLock.xcodeproj -scheme TakeawayLock -destination "id=$device" \
             -resultBundlePath result.xcresult CODE_SIGNING_ALLOWED=NO | grep -vE "^(    |$)" | tail -150

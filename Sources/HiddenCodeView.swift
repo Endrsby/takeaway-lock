@@ -100,7 +100,7 @@ struct HiddenCodeView: View {
     @ViewBuilder private var readStep: some View {
         Section {
             Text("1. Turn your volume up.")
-            Text("2. Press Start, then go to Settings > Screen Time > Change Screen Time Passcode. If there's no passcode yet, it's called Lock Screen Time Settings.")
+            Text("2. Press Start, then go to Settings > Screen Time > Passcode & Management > Change Screen Time Passcode. If there's no passcode yet, it's called Lock Screen Time Settings. On iOS 26 both are on the Screen Time page itself.")
             Text("3. Stop at the screen asking for a new passcode. Type each digit you hear, and press delete when you hear \"delete\".")
         } footer: {
             Text("You get 40 seconds to find the screen. You can pause it from Control Center.")
