@@ -53,7 +53,7 @@ final class HiddenCodeTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Eggs on toast'")).firstMatch.tap()
         XCTAssert(app.buttons["Save to Photos"].waitForExistence(timeout: 5))
         app.buttons["Save to Photos"].tap()
-        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"].firstMatch
         if allow.waitForExistence(timeout: 8) { allow.tap() }
         XCTAssert(app.staticTexts["Saved to Photos."].waitForExistence(timeout: 10))
     }
@@ -161,7 +161,7 @@ final class HiddenCodeTests: XCTestCase {
 
     @MainActor
     private func allowNotifications(wait: TimeInterval = 8) {
-        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"].firstMatch
         if allow.waitForExistence(timeout: wait) { allow.tap() }
     }
 
