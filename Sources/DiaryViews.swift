@@ -87,7 +87,7 @@ struct MealPhoto: View {
             .overlay { if let image { Image(uiImage: image).resizable().scaledToFill() } }
             .clipped()
             .task(id: meal.id) {
-                let full = UIImage(contentsOfFile: Diary.shared.photo(meal).path())
+                let full = UIImage(contentsOfFile: Diary.shared.photo(meal).path(percentEncoded: false))
                 guard let size = full?.size else { return }
                 let scale = min(1, side / max(size.width, size.height))
                 image = await full?.byPreparingThumbnail(ofSize: CGSize(width: size.width * scale, height: size.height * scale))

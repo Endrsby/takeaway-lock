@@ -41,7 +41,7 @@ actor Timelock {
     /// Fetches the key and unlocks the text. Before the time is up there is no key, so this throws.
     func unlock(_ cipher: String) async throws -> String {
         let path = try call("keyUrl", [cipher].map { try call("roundIn", [$0]).toInt32() }).toString()!
-        let key = try await Self.fetch(URL(string: path)!.path())
+        let key = try await Self.fetch(URL(string: path)!.path(percentEncoded: false))
         let beacon = context.objectForKeyedSubscript("JSON").invokeMethod("parse", withArguments: [key])!
         return try settle(call("unlock", [cipher, beacon]))
     }

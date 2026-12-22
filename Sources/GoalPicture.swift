@@ -19,7 +19,7 @@ struct GoalPicture: View {
     static let ownPhoto = URL.applicationSupportDirectory.appending(path: "goal.jpg")
 
     static func image(_ picture: String) -> UIImage? {
-        if picture == own { return UIImage(contentsOfFile: ownPhoto.path()) }
+        if picture == own { return UIImage(contentsOfFile: ownPhoto.path(percentEncoded: false)) }
         return UIImage(named: "goal-\(picture).png") ?? UIImage(named: "goal-weekend.png")
     }
 
