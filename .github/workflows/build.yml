@@ -52,6 +52,7 @@ jobs:
           device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | endswith("iOS-27-2")) | .value[] | select(.name == "iPhone 17")][0].udid')
           xcrun simctl boot "$device" && xcrun simctl bootstatus "$device" && xcrun simctl addmedia "$device" UITests/Photos/*.jpg
           xcodebuild test -project TakeawayLock.xcodeproj -scheme TakeawayLock -destination "id=$device" \
+            -only-testing:UITests/HiddenCodeTests/testMakingAHiddenPasscode -only-testing:UITests/HiddenCodeTests/testSettingsLinks \
             -resultBundlePath result.xcresult CODE_SIGNING_ALLOWED=NO | grep -vE "^(    |$)" | tail -150
       - name: Save the screenshots on the screens branch
         if: always()

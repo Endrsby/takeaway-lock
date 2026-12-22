@@ -100,13 +100,16 @@ struct HiddenCodeView: View {
     @ViewBuilder private var readStep: some View {
         Section {
             Text("1. Turn your volume up.")
-            Text("2. Press Start, then go to Settings > Screen Time > Passcode & Management > Change Screen Time Passcode. If there's no passcode yet, it's called Lock Screen Time Settings. On iOS 26 both are on the Screen Time page itself.")
+            Text("2. Press the button below. In Settings, go to Screen Time > Passcode & Management > Change Screen Time Passcode. If there's no passcode yet, it's called Lock Screen Time Settings. On iOS 26 both are on the Screen Time page itself.")
             Text("3. Stop at the screen asking for a new passcode. Type each digit you hear, and press delete when you hear \"delete\".")
         } footer: {
             Text("You get 40 seconds to find the screen. You can pause it from Control Center.")
         }
-        Button(busy ? "Getting ready…" : reading ? "Start again" : "Start") { read() }.disabled(busy)
-        if reading { Text("Reading now. Go to Settings.") }
+        Button(busy ? "Getting ready…" : reading ? "Start again" : "Start and open Settings") { read() }.disabled(busy)
+        if reading {
+            Text("Reading now. Go to Settings.")
+            Button("Open Settings") { Task { await openSettings() } }
+        }
         Button("My iPhone accepted it") {
             speaker.stop()
             reading = false
@@ -158,6 +161,19 @@ struct HiddenCodeView: View {
             reading = false
             try speaker.play(Speaker.script(for: digits)) { reading = false }
             reading = true
+            await openSettings()
+        }
+    }
+
+    /// Apple only documents a link to an app's own settings, so if the Screen Time one stops working, that is used.
+    private func openSettings() async {
+        #if DEBUG
+        let link = UserDefaults.standard.string(forKey: "settingsLink") ?? "App-prefs:SCREEN_TIME"
+        #else
+        let link = "App-prefs:SCREEN_TIME"
+        #endif
+        for link in [link, UIApplication.openSettingsURLString] {
+            if let url = URL(string: link), await UIApplication.shared.open(url) { return }
         }
     }
 

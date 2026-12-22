@@ -188,9 +188,14 @@ final class HiddenCodeTests: XCTestCase {
         app.buttons["Copy backup"].tap()
         shoot("4-backup")
         app.buttons["I've emailed it, next"].tap()
-        XCTAssert(app.buttons["Start"].waitForExistence(timeout: 10))
+        XCTAssert(app.buttons["Start and open Settings"].waitForExistence(timeout: 10))
         shoot("5-read")
-        app.buttons["Start"].tap()
+        app.buttons["Start and open Settings"].tap()
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        XCTAssert(settings.wait(for: .runningForeground, timeout: 30), "Settings didn't open")
+        Thread.sleep(forTimeInterval: 3)
+        shoot("9-settings")
+        app.activate()
         let reading = app.staticTexts["Reading now. Go to Settings."]
         XCTAssert(reading.waitForExistence(timeout: 120))
         shoot("6-reading")
@@ -201,7 +206,7 @@ final class HiddenCodeTests: XCTestCase {
         app.activate()
         XCTAssert(reading.exists, "stopped early")
         XCUIDevice.shared.press(.home)
-        Thread.sleep(forTimeInterval: 75)
+        Thread.sleep(forTimeInterval: 90)
         app.activate()
         XCTAssert(reading.waitForNonExistence(timeout: 5), "still reading, so it was held up in the background")
 
@@ -210,6 +215,28 @@ final class HiddenCodeTests: XCTestCase {
         app.buttons["Finish"].tap()
         XCTAssert(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Locked until'")).firstMatch.waitForExistence(timeout: 5))
         shoot("8-locked")
+    }
+
+    /// Which links reach the Screen Time page. Only for finding out, so it never fails.
+    @MainActor
+    func testSettingsLinks() throws {
+        for (index, link) in ["App-prefs:SCREEN_TIME", "App-prefs:root=SCREEN_TIME", "prefs:root=SCREEN_TIME", "App-prefs:", "App-prefs:com.apple.ScreenTimeSettings", "settings-navigation://com.apple.Settings.ScreenTime"].enumerated() {
+            let app = XCUIApplication()
+            app.launchArguments = ["-settingsLink", link]
+            app.launch()
+            allowNotifications(wait: index == 0 ? 8 : 1)
+            app.buttons["Settings"].tap()
+            app.buttons["Hidden passcode"].tap()
+            app.buttons["Make a hidden passcode"].tap()
+            app.buttons["Next"].tap()
+            guard app.buttons["Copy backup"].firstMatch.waitForExistence(timeout: 60) else { continue }
+            app.buttons["Copy backup"].firstMatch.tap()
+            app.buttons["I've emailed it, next"].tap()
+            app.buttons["Start and open Settings"].tap()
+            Thread.sleep(forTimeInterval: 5)
+            shoot("link\(index)-x")
+            XCUIApplication(bundleIdentifier: "com.apple.Preferences").terminate()
+        }
     }
 
     @MainActor

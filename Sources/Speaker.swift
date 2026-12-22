@@ -18,7 +18,7 @@ final class Speaker: NSObject, AVAudioPlayerDelegate {
     private var onFinish: (() -> Void)?
 
     static func script(for code: [Int]) -> [Part] {
-        let keys = { Typing.keys(for: code).flatMap { [Part.say($0.clip), .pause(1.3)] } }
+        let keys = { Typing.keys(for: code).flatMap { [Part.say($0.clip), .pause(2)] } }
         return [
             .say("intro"), .pause(20),
             .say("twenty"), .pause(9),
