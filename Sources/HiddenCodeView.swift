@@ -165,14 +165,10 @@ struct HiddenCodeView: View {
         }
     }
 
-    /// Apple only documents a link to an app's own settings, so if the Screen Time one stops working, that is used.
+    /// Asks for Screen Time, though iOS 27.2 stops at the front page of Settings.
+    /// Apple only documents a link to an app's own settings, so that is used if the first one stops working.
     private func openSettings() async {
-        #if DEBUG
-        let link = UserDefaults.standard.string(forKey: "settingsLink") ?? "App-prefs:SCREEN_TIME"
-        #else
-        let link = "App-prefs:SCREEN_TIME"
-        #endif
-        for link in [link, UIApplication.openSettingsURLString] {
+        for link in ["App-prefs:SCREEN_TIME", UIApplication.openSettingsURLString] {
             if let url = URL(string: link), await UIApplication.shared.open(url) { return }
         }
     }
