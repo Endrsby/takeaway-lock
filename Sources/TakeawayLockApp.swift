@@ -17,19 +17,21 @@ struct RootView: View {
     @State private var now: Date?
     @State private var schedule = Schedule.load()
     @State private var lastCheck = LastCheck.text
+    @State private var showingCode = false
 
     var body: some View {
         Group {
             if let now {
                 if let until = schedule.blockedUntil(now) {
-                    BlockedView(detail: "Blocked until \(Self.clock.string(from: until))", lastCheck: lastCheck)
+                    BlockedView(detail: "Blocked until \(Self.clock.string(from: until))", lastCheck: lastCheck, showingCode: $showingCode)
                 } else {
-                    ScheduleView(saved: $schedule, lastCheck: lastCheck)
+                    ScheduleView(saved: $schedule, lastCheck: lastCheck, showingCode: $showingCode)
                 }
             } else {
-                BlockedView(detail: "Checking the real time. This needs the internet.", lastCheck: lastCheck)
+                BlockedView(detail: "Checking the real time. This needs the internet.", lastCheck: lastCheck, showingCode: $showingCode)
             }
         }
+        .sheet(isPresented: $showingCode) { HiddenCodeView() }
         // Keeps the screen up to date as blocks start and end.
         .task {
             while !Task.isCancelled {
@@ -51,12 +53,14 @@ struct RootView: View {
 struct BlockedView: View {
     let detail: String
     let lastCheck: String
+    @Binding var showingCode: Bool
 
     var body: some View {
         VStack(spacing: 16) {
             Text("No takeaway right now").font(.largeTitle.bold())
             Text(detail).font(.title2)
             Text("Last check: \(lastCheck)").font(.footnote).padding(.top, 24)
+            Button("Hidden passcode") { showingCode = true }.bold().underline()
         }
         .multilineTextAlignment(.center)
         .foregroundStyle(.black)
@@ -69,6 +73,7 @@ struct BlockedView: View {
 struct ScheduleView: View {
     @Binding var saved: Schedule
     let lastCheck: String
+    @Binding var showingCode: Bool
     @State private var draft = Schedule.load()
 
     var body: some View {
@@ -99,6 +104,9 @@ struct ScheduleView: View {
                     }
                 }
                 .disabled(draft == saved)
+                Section {
+                    Button("Hidden passcode") { showingCode = true }
+                }
                 Section("Last check") {
                     Text(lastCheck)
                 }

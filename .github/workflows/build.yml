@@ -1,7 +1,7 @@
 name: Build app
 on:
   push:
-    branches-ignore: [builds]
+    branches-ignore: [builds, screens]
   workflow_dispatch:
 permissions:
   contents: write
@@ -11,8 +11,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Test the schedule
-        run: swiftc Sources/Schedule.swift Sources/TrustedTime.swift Tests/main.swift -o /tmp/t && /tmp/t
+      - name: Test the schedule, internet time and timelock
+        run: |
+          swiftc Sources/{Schedule,TrustedTime,Timelock,HiddenCode}.swift Tests/main.swift -o /tmp/t
+          # iPhone apps run JavaScript without its fast compiler, so test it that way.
+          JSC_useJIT=false /tmp/t
       - run: brew install xcodegen && xcodegen
       - name: Build without signing (Sideloadly signs it)
         run: >
@@ -35,3 +38,23 @@ jobs:
           git add TakeawayLock.ipa
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Build $GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" builds
+  screens:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen
+      - name: Use the app in a simulator
+        run: |
+          set -o pipefail
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcodebuild test -project TakeawayLock.xcodeproj -scheme TakeawayLock -destination "id=$device" \
+            -resultBundlePath result.xcresult CODE_SIGNING_ALLOWED=NO | grep -vE "^(    |$)" | tail -150
+      - name: Save the screenshots on the screens branch
+        if: always()
+        run: |
+          xcrun xcresulttool export attachments --path result.xcresult --output-path /tmp/out && cd /tmp/out
+          git init -q -b screens
+          git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Screens $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" screens

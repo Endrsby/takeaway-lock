@@ -6,14 +6,31 @@ targets:
     type: application
     platform: iOS
     deploymentTarget: "26.0"
-    sources: [Sources]
+    sources:
+      - Sources
+      - path: Resources
+        buildPhase: resources
+    scheme:
+      testTargets: [UITests]
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.example.takeawaylock
       GENERATE_INFOPLIST_FILE: YES
+      INFOPLIST_FILE: Info.plist
       INFOPLIST_KEY_CFBundleDisplayName: Takeaway Lock
       INFOPLIST_KEY_UILaunchScreen_Generation: YES
       INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
-      MARKETING_VERSION: "1.3"
-      CURRENT_PROJECT_VERSION: "4"
+      MARKETING_VERSION: "1.4"
+      CURRENT_PROJECT_VERSION: "5"
       SWIFT_VERSION: "6.0"
       TARGETED_DEVICE_FAMILY: "1"
+  UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources: [UITests]
+    dependencies:
+      - target: TakeawayLock
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.example.takeawaylock.uitests
+      GENERATE_INFOPLIST_FILE: YES
+      SWIFT_VERSION: "6.0"
