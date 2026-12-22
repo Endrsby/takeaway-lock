@@ -5,7 +5,17 @@ struct LockedCode: Codable, Identifiable, Equatable {
     var cipher: String
     var made: Date
     var opens: Date
+    /// Missing on codes made before version 1.9, which are always kept.
+    var status: Status?
     var id: String { cipher }
+
+    enum Status: String, Codable {
+        /// Nothing has been read out, so it can't be on the phone.
+        case made
+        /// Read out, but nobody has said whether the iPhone took it.
+        case read
+        case used
+    }
 
     private static let key = "lockedCodes"
 
@@ -16,8 +26,20 @@ struct LockedCode: Codable, Identifiable, Equatable {
     }
 
     /// Adds to the list and never replaces it: an older code may still be the one on the phone.
-    func save() throws {
-        UserDefaults.standard.set(try JSONEncoder().encode([self] + Self.all()), forKey: Self.key)
+    func save() throws { try Self.store([self] + Self.all()) }
+
+    func mark(_ status: Status) throws {
+        try Self.store(Self.all().map { code in
+            var code = code
+            if code.id == id { code.status = status }
+            return code
+        })
+    }
+
+    func remove() throws { try Self.store(Self.all().filter { $0.id != id }) }
+
+    private static func store(_ codes: [LockedCode]) throws {
+        UserDefaults.standard.set(try JSONEncoder().encode(codes), forKey: key)
     }
 }
 

@@ -20,6 +20,8 @@ struct HiddenCodeView: View {
     @State private var revealed: [String: String] = [:]
     @State private var speaker = Speaker()
     @State private var now: Date?
+    @State private var removing: LockedCode?
+    @State private var stopping = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -39,12 +41,30 @@ struct HiddenCodeView: View {
             .navigationTitle("Hidden passcode")
             .toolbar {
                 // Closing halfway would lose a code that may already be on the phone.
-                if step == .home || step == .length {
-                    Button("Close") { dismiss() }
+                switch step {
+                case .home, .length: Button("Close") { dismiss() }
+                case .backup: Button("Cancel") { discard() }
+                case .read: Button("Cancel") { if current?.status == .made { discard() } else { stopping = true } }.disabled(busy)
+                case .done: EmptyView()
                 }
             }
         }
         .interactiveDismissDisabled(step != .home)
+        .onAppear {
+            guard step == .home else { return }
+            for code in codes where code.status == .made { remove(code) }
+        }
+        .confirmationDialog("Did your iPhone accept the new passcode?", isPresented: $stopping, titleVisibility: .visible) {
+            Button("Yes, keep it") { accept() }
+            Button("No, remove it", role: .destructive) { discard() }
+        } message: {
+            Text("If your iPhone is using it and you remove it, you can't get it back.")
+        }
+        .confirmationDialog("Remove this passcode?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible, presenting: removing) { code in
+            Button("Remove it", role: .destructive) { remove(code) }
+        } message: { _ in
+            Text("If your iPhone is using it, you can't get it back.")
+        }
         .task {
             while !Task.isCancelled {
                 now = await TrustedTime.shared.now()
@@ -58,14 +78,25 @@ struct HiddenCodeView: View {
     @ViewBuilder private var home: some View {
         ForEach(codes) { code in
             Section("Made \(Self.format(code.made))") {
+                if code.status == .read {
+                    Text("Did your iPhone accept this one?")
+                    Button("Yes, keep it") { mark(code, .used) }
+                    Button("No, remove it", role: .destructive) { removing = code }
+                }
                 if let text = revealed[code.id] {
                     Text(text).font(.title2.bold())
                 } else if let now, now >= code.opens {
                     Button("Show my passcode") { reveal(code) }.disabled(busy)
                 } else {
                     Text("Locked until \(Self.format(code.opens))")
+                    if SpareCopy.shared.has(code) {
+                        Text("A spare copy is on this iPhone. If the online key can't be reached, it opens \(Self.format(SpareCopy.opens(code))).").font(.footnote)
+                    }
                 }
                 Button("Copy backup") { UIPasteboard.general.string = code.cipher }
+                if code.status != .read, let now, now >= code.opens {
+                    Button("Remove", role: .destructive) { removing = code }
+                }
             }
         }
         Section {
@@ -110,12 +141,8 @@ struct HiddenCodeView: View {
             Text("Reading now. Go to Settings.")
             Button("Open Settings") { Task { await openSettings() } }
         }
-        Button("My iPhone accepted it") {
-            speaker.stop()
-            reading = false
-            go(.done)
-        }
-        .disabled(busy)
+        // Before anything has been read out there is nothing to accept.
+        Button("My iPhone accepted it") { accept() }.disabled(busy || current?.status == .made)
     }
 
     @ViewBuilder private var doneStep: some View {
@@ -138,6 +165,39 @@ struct HiddenCodeView: View {
         step = next
     }
 
+    private func mark(_ code: LockedCode, _ status: LockedCode.Status) {
+        do { try code.mark(status) } catch { problem = "That didn't save. Try again." }
+        codes = LockedCode.all()
+        if current?.id == code.id { current?.status = status }
+    }
+
+    private func remove(_ code: LockedCode) {
+        do {
+            try code.remove()
+            SpareCopy.shared.remove(code)
+        } catch { problem = "That didn't save. Try again." }
+        codes = LockedCode.all()
+    }
+
+    private func accept() {
+        stopReading()
+        if let current { mark(current, .used) }
+        go(.done)
+    }
+
+    private func discard() {
+        stopReading()
+        if let current { remove(current) }
+        digits = []
+        current = nil
+        go(.home)
+    }
+
+    private func stopReading() {
+        speaker.stop()
+        reading = false
+    }
+
     private func make() {
         run("That didn't work. Check your internet and try again.") {
             guard let now = await TrustedTime.shared.now() else { throw Timelock.Failure(reason: "no time") }
@@ -145,8 +205,9 @@ struct HiddenCodeView: View {
             let timelock = try Timelock()
             let text = "Screen Time passcode: " + digits.map(String.init).joined()
             let cipher = try await timelock.lock(text, until: now.addingTimeInterval(length))
-            let code = LockedCode(cipher: cipher, made: now, opens: try await timelock.opens(cipher))
-            // Saved before a single digit is read out.
+            let code = LockedCode(cipher: cipher, made: now, opens: try await timelock.opens(cipher), status: .made)
+            // Both copies are saved and checked before a single digit is read out.
+            try SpareCopy.shared.save(text, for: code)
             try code.save()
             codes = LockedCode.all()
             current = code
@@ -159,6 +220,8 @@ struct HiddenCodeView: View {
     private func read() {
         run("Your iPhone couldn't read it out. Try again.") {
             reading = false
+            // Marked first: from here on it may be on the phone, even if the app is closed.
+            if let current, current.status != .used { mark(current, .read) }
             try speaker.play(Speaker.script(for: digits)) { reading = false }
             reading = true
             await openSettings()
@@ -175,7 +238,7 @@ struct HiddenCodeView: View {
 
     private func reveal(_ code: LockedCode) {
         run("Couldn't get the key. Check your internet and try again in a minute.") {
-            revealed[code.id] = try await Timelock().unlock(code.cipher)
+            revealed[code.id] = try await SpareCopy.shared.open(code, at: now) { try await Timelock().unlock(code.cipher) }
         }
     }
 

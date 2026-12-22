@@ -27,6 +27,20 @@ struct Schedule: Codable, Equatable {
         return latest
     }
 
+    /// For example "Every day, 23:00 to 06:00".
+    var summary: String {
+        guard !days.isEmpty else { return "No days chosen" }
+        let names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+        let which = switch days {
+        case Set(1...7): "Every day"
+        case Set(2...6): "Weekdays"
+        case [1, 7]: "Weekends"
+        default: [2, 3, 4, 5, 6, 7, 1].filter(days.contains).map { names[$0 - 1] }.joined(separator: ", ")
+        }
+        let time = { (minutes: Int) in String(format: "%02d:%02d", minutes / 60, minutes % 60) }
+        return "\(which), \(time(start)) to \(time(end))"
+    }
+
     /// Whether every minute `other` blocks is blocked by this one too.
     func covers(_ other: Schedule) -> Bool {
         other.minutes.isSubset(of: minutes)

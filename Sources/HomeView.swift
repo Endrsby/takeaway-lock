@@ -3,6 +3,8 @@ import SwiftUI
 struct HomeView: View {
     @Environment(Store.self) private var store
     @Binding var sheet: RootView.Sheet?
+    /// Set when this was opened from the blocked screen, with the way back.
+    var blocked: (until: Date, back: () -> Void)?
 
     private var savings: Savings { store.savings }
     private var now: Date { store.now ?? .now }
@@ -14,6 +16,12 @@ struct HomeView: View {
             progress: savings.progress,
             label: savings.goal.isSet ? "\(savings.totalPutAside.shortPounds) put aside" : nil
         ) {
+            VStack(alignment: .leading, spacing: 6) {
+            if let blocked {
+                Button { blocked.back() } label: { Label("Blocked until \(blocked.until.ukTime)", systemImage: "chevron.left").font(.app(18, .bold)) }
+                    .buttonStyle(.plain)
+                    .frame(minHeight: 44)
+            }
             HStack(alignment: .top) {
                 Button { sheet = .goal(startsFresh: false) } label: {
                     VStack(alignment: .leading, spacing: 4) {
@@ -28,13 +36,14 @@ struct HomeView: View {
                 Spacer()
                 SettingsIcon(sheet: $sheet)
             }
+            }
         } panel: {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .top, spacing: 24) {
                     figure(savings.days(now).of("day", "days"), "without a takeaway")
                     figure(savings.spent(inMonthOf: now).shortPounds, "spent on takeaways in \(now.ukMonth)")
                 }
-                .padding(.bottom, 6)
+                StampCard(sheet: $sheet).padding(.vertical, 6)
                 if !savings.goal.isSet {
                     Button("Choose a goal") { sheet = .goal(startsFresh: false) }.buttonStyle(MainButton())
                 } else if done {
@@ -83,8 +92,61 @@ private struct SkippedButton: View {
     }
 }
 
+/// A stamp for every meal photographed, ten to a card. The next empty place takes a photo.
+private struct StampCard: View {
+    static let size = 10
+
+    @Environment(Store.self) private var store
+    @Binding var sheet: RootView.Sheet?
+
+    var body: some View {
+        let onCard = store.meals.count % Self.size
+        // Oldest first, so the card fills from the top left.
+        let stamps = Array(store.meals.prefix(onCard).reversed())
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Home meals").font(.app(18, .bold))
+                Spacer()
+                Text(count(onCard)).font(.app(15))
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 5), spacing: 10) {
+                ForEach(stamps) { meal in
+                    Button { sheet = .diary } label: {
+                        MealPhoto(meal: meal, side: 220)
+                            .aspectRatio(1, contentMode: .fit)
+                            .clipShape(.circle)
+                            .padding(3)
+                            .background(.white, in: .circle)
+                    }
+                    .accessibilityLabel("\(meal.name.isEmpty ? "Dinner" : meal.name), \(meal.date.ukDay)")
+                }
+                Button { sheet = .photograph } label: {
+                    Circle().fill(.white)
+                        .aspectRatio(1, contentMode: .fit)
+                        .overlay { Image(systemName: "camera").font(.system(size: 18, weight: .semibold)) }
+                }
+                .accessibilityLabel("Add a stamp")
+                ForEach(onCard + 1..<Self.size, id: \.self) { _ in
+                    Circle().strokeBorder(Color.ink.opacity(0.25), style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
+                        .aspectRatio(1, contentMode: .fit)
+                        .accessibilityHidden(true)
+                }
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(16)
+        .background(Color(red: 0.91, green: 0.94, blue: 0.94), in: .rect(cornerRadius: 22))
+    }
+
+    private func count(_ onCard: Int) -> String {
+        let full = store.meals.count / Self.size
+        return full == 0 ? "\(onCard) of \(Self.size) stamps" : "\(onCard) of \(Self.size), \(full.of("full card", "full cards"))"
+    }
+}
+
 struct BlockedView: View {
     let until: Date
+    let showProgress: () -> Void
     @Environment(Store.self) private var store
     @Binding var sheet: RootView.Sheet?
 
@@ -116,11 +178,15 @@ struct BlockedView: View {
                 }
                 Button("Photograph dinner") { sheet = .photograph }.buttonStyle(MainButton())
                 SkippedButton(saysWhenCounted: true)
-                if goal.isSet {
-                    Button("Put money aside") { sheet = .putAside }.buttonStyle(TextButton())
-                } else {
-                    Button("Choose what you're saving for") { sheet = .goal(startsFresh: false) }.buttonStyle(TextButton())
+                HStack {
+                    if goal.isSet {
+                        Button("Put money aside") { sheet = .putAside }
+                    } else {
+                        Button("Choose a goal") { sheet = .goal(startsFresh: false) }
+                    }
+                    Button("Goal and stamps") { showProgress() }
                 }
+                .buttonStyle(TextButton())
             }
         }
     }

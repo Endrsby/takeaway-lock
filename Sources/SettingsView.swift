@@ -3,40 +3,94 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @State private var showingCode = false
-    @State private var showingPlan = false
-    @State private var showingOrder = false
-    @State private var showingGoal = false
+    @State private var sheet: Sheet?
+
+    private enum Sheet: Identifiable {
+        case code, goal, order, plan
+        var id: Self { self }
+    }
+
+    private var goal: Savings.Goal { store.savings.goal }
 
     var body: some View {
         @Bindable var store = store
         NavigationStack {
             List {
-                Section {
-                    NavigationLink("Blocked days and hours") { HoursView() }
-                    Button("Hidden passcode") { showingCode = true }
-                        .sheet(isPresented: $showingCode) { HiddenCodeView() }
+                Section("Blocking") {
+                    NavigationLink { HoursView() } label: {
+                        SettingsRow(icon: "clock", title: "Blocked days and hours", detail: store.rules.chosen ? store.rules.current.summary : "Not chosen yet")
+                    }
+                    row(.code, "lock", "Hidden passcode", codeDetail)
                 }
-                Section {
-                    Button("My goal") { showingGoal = true }
-                        .sheet(isPresented: $showingGoal) { GoalView(startsFresh: false) }
-                    Button("Each skipped takeaway saves about \(store.order.saving.pounds)") { showingOrder = true }
-                        .sheet(isPresented: $showingOrder) { UsualOrderView(order: $store.order) }
-                    NavigationLink("Money") { MoneyList() }
+                Section("Goal and money") {
+                    row(.goal, "flag", "My goal", goal.isSet ? "\(goal.name), \(goal.target.shortPounds)" : "Not chosen yet")
+                    row(.order, "tag", "What you save", "About \(store.order.saving.pounds) for each skipped takeaway")
+                    NavigationLink { MoneyList() } label: {
+                        SettingsRow(icon: "sterlingsign", title: "Money", detail: "\(store.savings.totalPutAside.shortPounds) put aside")
+                    }
                 }
-                Section {
-                    Button("My reason, meals and nudge") { showingPlan = true }
-                        .sheet(isPresented: $showingPlan, onDismiss: { store.plan = .load() }) { PlanView() }
+                Section("Dinner") {
+                    row(.plan, "fork.knife", "My reason, meals and nudge", store.plan.nudges ? "Nudge is on" : "Nudge is off")
                 }
-                Section {
+                Section("Redirect") {
                     RedirectTestView()
-                    Text("Last check: \(store.lastCheck)")
+                    LabeledContent("Last check") { Text(store.lastCheck).multilineTextAlignment(.trailing) }
                     if let now = store.now { HealthNotes(now: now) }
                 }
             }
+            .font(.app(17))
+            .foregroundStyle(Color.ink)
             .navigationTitle("Settings")
             .toolbar { Button("Close") { dismiss() } }
+            .sheet(item: $sheet, onDismiss: { store.plan = .load() }) { sheet in
+                switch sheet {
+                case .code: HiddenCodeView()
+                case .goal: GoalView(startsFresh: false)
+                case .order: UsualOrderView(order: $store.order)
+                case .plan: PlanView()
+                }
+            }
         }
+    }
+
+    private var codeDetail: String {
+        guard let now = store.now, let code = LockedCode.all().first(where: { $0.opens > now && $0.status != .made }) else { return "Not locked" }
+        return "Locked until \(code.opens.ukDayAndTime)"
+    }
+
+    /// Opens a sheet, but looks the same as the rows that open a page.
+    private func row(_ target: Sheet, _ icon: String, _ title: String, _ detail: String) -> some View {
+        Button { sheet = target } label: {
+            HStack {
+                SettingsRow(icon: icon, title: title, detail: detail)
+                Spacer()
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+            }
+            .contentShape(.rect)
+        }
+        .accessibilityIdentifier(title)
+    }
+}
+
+private struct SettingsRow: View {
+    let icon: String
+    let title: String
+    let detail: String
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: icon)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .background(Color.ink, in: .rect(cornerRadius: 9))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.app(17, .bold))
+                Text(detail).font(.app(14)).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 3)
     }
 }
 

@@ -165,6 +165,27 @@ for _ in 0..<5000 {
 }
 print("ok typing")
 
+// The settings page's description of the hours.
+guard Schedule(start: 23 * 60, end: 6 * 60).summary == "Every day, 23:00 to 06:00",
+      Schedule(days: [1, 6, 7], start: 0, end: 0).summary == "Fri, Sat, Sun, 00:00 to 00:00" else { print("FAIL summary"); exit(1) }
+print("ok summary")
+
+// The spare copy waits a day longer than the online lock, and goes when its code is removed.
+let spares = SpareCopy(folder: .temporaryDirectory.appending(path: UUID().uuidString))
+let spareCode = LockedCode(cipher: "abc", made: at(21, 12), opens: at(21, 13))
+try spares.save("0427", for: spareCode)
+guard spares.read(spareCode, at: at(22, 12)) == nil, spares.read(spareCode, at: at(22, 13)) == "0427",
+      spares.read(LockedCode(cipher: "abd", made: at(21, 12), opens: at(21, 13)), at: at(28, 12)) == nil else { print("FAIL spare"); exit(1) }
+struct Offline: Error {}
+let offline: () async throws -> String = { throw Offline() }
+guard try await spares.open(spareCode, at: at(22, 13), online: offline) == "0427",
+      try await spares.open(spareCode, at: at(22, 13), online: { "online" }) == "online",
+      (try? await spares.open(spareCode, at: at(22, 12), online: offline)) == nil,
+      (try? await spares.open(spareCode, at: nil, online: offline)) == nil else { print("FAIL spare when offline"); exit(1) }
+spares.remove(spareCode)
+guard spares.read(spareCode, at: at(28, 12)) == nil else { print("FAIL spare stayed"); exit(1) }
+print("ok spare copy")
+
 // Timelock, with real keys from drand.
 let timelock = try Timelock(scripts: URL(filePath: "Resources"))
 let started = Date.now

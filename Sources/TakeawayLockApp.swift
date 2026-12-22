@@ -28,6 +28,9 @@ struct RootView: View {
 
     @Environment(Store.self) private var store
     @State private var sheet: Sheet?
+    /// Whether to show the goal and stamps during a block. The redirect always lands on the blocked screen.
+    @State private var showsProgress = false
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         Group {
@@ -40,7 +43,11 @@ struct RootView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.block)
             } else if let until = store.blockedUntil {
-                BlockedView(until: until, sheet: $sheet)
+                if showsProgress {
+                    HomeView(sheet: $sheet, blocked: (until, { showsProgress = false }))
+                } else {
+                    BlockedView(until: until, showProgress: { showsProgress = true }, sheet: $sheet)
+                }
             } else {
                 HomeView(sheet: $sheet)
             }
@@ -55,6 +62,7 @@ struct RootView: View {
             case .takeaway: HadTakeawayView()
             }
         }
+        .onChange(of: phase) { _, phase in if phase == .background { showsProgress = false } }
         .task { await store.keepUpToDate() }
         .task { await Reminders.ask() }
     }
