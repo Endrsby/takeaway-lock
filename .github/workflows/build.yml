@@ -1,0 +1,27 @@
+name: Build app
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the schedule
+        run: swiftc Sources/Schedule.swift Tests/main.swift -o /tmp/t && /tmp/t
+      - run: brew install xcodegen && xcodegen
+      - name: Build without signing (Sideloadly signs it)
+        run: >
+          xcodebuild -project TakeawayLock.xcodeproj -scheme TakeawayLock -configuration Release
+          -sdk iphoneos -destination generic/platform=iOS -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Package
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/TakeawayLock.app Payload/
+          zip -qry TakeawayLock.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TakeawayLock
+          path: TakeawayLock.ipa
+          if-no-files-found: error
