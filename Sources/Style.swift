@@ -1,10 +1,10 @@
 import SwiftUI
 
-enum Weight: String { case medium = "Medium", bold = "Bold", heavy = "ExtraBold" }
+enum AppWeight: String { case medium = "Medium", bold = "Bold", heavy = "ExtraBold" }
 
 extension Font {
     /// The app's own typeface, which still follows the person's text size.
-    static func app(_ size: CGFloat, _ weight: Weight = .medium) -> Font {
+    static func app(_ size: CGFloat, _ weight: AppWeight = .medium) -> Font {
         .custom("SchibstedGrotesk-\(weight.rawValue)", size: size, relativeTo: size > 28 ? .largeTitle : .body)
     }
 }

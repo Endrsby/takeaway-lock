@@ -10,6 +10,7 @@ struct GoalView: View {
     @State private var picture = ""
     @State private var name = ""
     @State private var target = ""
+    @State private var picking = false
     @State private var picked: PhotosPickerItem?
     @State private var photo: UIImage?
     @State private var problem = ""
@@ -28,9 +29,10 @@ struct GoalView: View {
                                 tile(GoalPicture.image(preset.id), preset.name, chosen: picture == preset.id)
                             }
                         }
-                        PhotosPicker(selection: $picked, matching: .images) {
+                        Button { picking = true } label: {
                             tile(photo, photo == nil ? "Use my own photo" : "My photo", chosen: picture == GoalPicture.own)
                         }
+                        .photosPicker(isPresented: $picking, selection: $picked, matching: .images)
                     }
                     .buttonStyle(.plain)
 

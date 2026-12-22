@@ -1,26 +1,84 @@
 import XCTest
 
 final class HiddenCodeTests: XCTestCase {
-    /// The main screen, typical prices, the redirect test, and removing hours.
+    /// Choosing a goal, putting money aside, and keeping a meal.
     @MainActor
-    func testMainScreen() throws {
+    func testGoalAndDiary() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launch()
         allowNotifications()
-        XCTAssert(app.buttons["I had a takeaway"].waitForExistence(timeout: 30))
-        shoot("a-main")
+        XCTAssert(app.buttons["Choose a goal"].waitForExistence(timeout: 30))
+        shoot("a-empty")
+        app.buttons["Choose a goal"].tap()
+        XCTAssert(app.buttons["Concert tickets"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Save"].isEnabled)
+        app.buttons["Concert tickets"].tap()
+        type("80", into: "Your amount", app)
+        shoot("b-goal")
+        app.swipeUp()
+        app.buttons["Save"].firstMatch.tap()
+        XCTAssert(app.staticTexts["£80 to go"].waitForExistence(timeout: 5))
+
+        app.buttons["I had a takeaway"].tap()
+        app.buttons["Save"].firstMatch.tap()
+        XCTAssert(app.staticTexts["£10.16"].waitForExistence(timeout: 5))
+
+        for name in ["Chilli and rice", "Eggs on toast"] {
+            XCTAssert(app.buttons["Photograph a meal"].waitForExistence(timeout: 5))
+            app.buttons["Photograph a meal"].tap()
+            choosePhoto(name == "Eggs on toast" ? 1 : 0, app)
+            type(name, into: "What was it?", app)
+            if name == "Eggs on toast" { shoot("c-meal") }
+            app.swipeUp()
+            if name == "Chilli and rice" { app.switches["I'd have had a takeaway instead"].switches.firstMatch.tap() }
+            app.buttons["Save"].firstMatch.tap()
+            if name == "Chilli and rice" {
+                // That night now counts as skipped, so the home screen offers to put the money aside.
+                XCTAssert(app.buttons["Put money aside"].waitForExistence(timeout: 5))
+                app.buttons["Put money aside"].tap()
+                app.buttons["I've put it aside"].tap()
+                XCTAssert(app.staticTexts["£71.44 to go"].waitForExistence(timeout: 5))
+            }
+        }
+        XCTAssert(app.buttons["Meal diary"].waitForExistence(timeout: 5))
+        app.buttons["Meal diary"].tap()
+        XCTAssert(app.staticTexts["2 home meals, 1 takeaway"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        shoot("d-diary")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Eggs on toast'")).firstMatch.tap()
+        XCTAssert(app.buttons["Save to Photos"].waitForExistence(timeout: 5))
+        app.buttons["Save to Photos"].tap()
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        if allow.waitForExistence(timeout: 8) { allow.tap() }
+        XCTAssert(app.staticTexts["Saved to Photos."].waitForExistence(timeout: 10))
+    }
+
+    /// The saving sum, the redirect test, and removing hours.
+    @MainActor
+    func testSettings() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        allowNotifications()
+        XCTAssert(app.buttons["Settings"].waitForExistence(timeout: 30))
+        app.buttons["Settings"].tap()
+        XCTAssert(app.buttons["Test the redirect"].waitForExistence(timeout: 5))
+        shoot("e-settings")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Each skipped takeaway saves'")).firstMatch.tap()
-        XCTAssert(app.buttons["Done"].waitForExistence(timeout: 5))
         app.buttons["Increment"].firstMatch.tap()
         XCTAssert(app.staticTexts["Indian, £10.16 x 2"].waitForExistence(timeout: 5))
-        shoot("b-saving")
-        app.buttons["Done"].tap()
-        app.buttons["My reason, meals and nudge"].tap()
-        XCTAssert(app.switches["Ask me what's for dinner"].waitForExistence(timeout: 5))
         app.buttons["Done"].tap()
 
+        // Nothing opens the check here, so the test has to report that.
+        app.buttons["Test the redirect"].tap()
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssert(app.staticTexts["The redirect didn't run."].waitForExistence(timeout: 15))
+
         // The first choice is free, and taking hours away after that is not.
+        app.buttons["Blocked days and hours"].tap()
+        XCTAssert(app.switches["Monday"].waitForExistence(timeout: 5))
         app.swipeUp()
         app.buttons["Save"].tap()
         app.swipeDown()
@@ -29,46 +87,78 @@ final class HiddenCodeTests: XCTestCase {
         XCTAssert(app.staticTexts["You're removing blocked hours, so the old ones stay for 24 more hours."].waitForExistence(timeout: 5))
         app.buttons["Save"].tap()
         XCTAssert(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'The hours you removed stay blocked until'")).firstMatch.waitForExistence(timeout: 5))
-
-        // Nothing opens the check here, so the test has to report that.
-        app.buttons["Test the redirect"].tap()
-                XCUIDevice.shared.press(.home)
-        app.activate()
-        XCTAssert(app.staticTexts["The redirect didn't run."].waitForExistence(timeout: 15))
-        shoot("c-stopped")
     }
 
+    /// Part-way through a goal, with a block running all day, every day. Hours can't be changed.
     @MainActor
     func testBlockedScreen() throws {
         let app = XCUIApplication()
-        // Blocks all day, every day.
-        let rules = #"{"all":[{"schedule":{"days":[1,2,3,4,5,6,7],"start":0,"end":0}}],"chosen":true}"#
-        app.launchArguments = ["-rules", "<" + rules.utf8.map { String(format: "%02x", $0) }.joined() + ">"]
+        let plan = #"{"reason":"","meals":["Pasta and pesto","eggs on toast",""],"nudges":true}"#
+        app.launchArguments = data("savings", savings("weekend", "A weekend away")) + data("plan", plan)
+            + data("rules", #"{"all":[{"schedule":{"days":[1,2,3,4,5,6,7],"start":0,"end":0}}],"chosen":true}"#)
         app.launch()
         allowNotifications()
-        XCTAssert(app.staticTexts["No takeaway right now"].waitForExistence(timeout: 30))
-        XCTAssert(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Blocked until'")).firstMatch.waitForExistence(timeout: 30))
-        XCTAssertFalse(app.buttons["Save"].exists)
-        shoot("e-blocked-empty")
-
-        app.buttons["Add your reason and meals"].tap()
-        for (field, text) in [("My reason", "I want to be able to afford a weekend away"), ("Meal 1", "Pasta and pesto"), ("Meal 2", "Eggs on toast")] {
-            let box = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@", field)).firstMatch
-            XCTAssert(box.waitForExistence(timeout: 5), field)
-            box.tap()
-            box.typeText(text)
-        }
-        shoot("d-plan")
-        app.buttons["Done"].firstMatch.tap()
-        XCTAssert(app.staticTexts["Pasta and pesto"].waitForExistence(timeout: 5))
-        XCTAssert(app.staticTexts["I want to be able to afford a weekend away"].exists)
+        XCTAssert(app.staticTexts["This, or a curry?"].waitForExistence(timeout: 30))
+        Thread.sleep(forTimeInterval: 2)
         shoot("f-blocked")
+        app.buttons["Settings"].tap()
+        app.buttons["Blocked days and hours"].tap()
+        XCTAssert(app.switches["Monday"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.switches["Monday"].isEnabled)
+    }
+
+    /// Pictures of the home screen for every goal.
+    @MainActor
+    func testEveryGoal() throws {
+        for (picture, name) in [("weekend", "A weekend away"), ("concert", "Concert tickets"), ("headphones", "New headphones"), ("shoes", "New shoes"), ("coat", "A new coat"), ("bag", "A new bag")] {
+            let app = XCUIApplication()
+            app.launchArguments = data("savings", savings(picture, name))
+            app.launch()
+            allowNotifications(wait: picture == "weekend" ? 8 : 1)
+            XCTAssert(app.staticTexts["£156 to go"].waitForExistence(timeout: 30), picture)
+            Thread.sleep(forTimeInterval: 2)
+            shoot("goal-\(picture)")
+        }
+    }
+
+    /// £144 of £300 put aside, two skipped takeaways waiting, £36 spent this month, nine days in.
+    private func savings(_ picture: String, _ name: String) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/London")!
+        let today = calendar.startOfDay(for: .now.addingTimeInterval(-5 * 3600))
+        func day(_ ago: Int) -> Double { calendar.date(byAdding: .day, value: -ago, to: today)!.timeIntervalSinceReferenceDate }
+        let now = Date.now.timeIntervalSinceReferenceDate
+        return """
+        {"avoided":[\(day(1)),12,\(day(2)),12],"settled":[],"since":\(day(9)),"goal":{"name":"\(name)","target":300,"picture":"\(picture)"},\
+        "putAside":[{"id":"\(UUID())","date":\(day(3)),"amount":144}],"spent":[{"id":"\(UUID())","date":\(now),"amount":36}]}
+        """
+    }
+
+    /// A launch argument that stands in for something the app saved earlier.
+    private func data(_ key: String, _ json: String) -> [String] {
+        ["-" + key, "<" + json.utf8.map { String(format: "%02x", $0) }.joined() + ">"]
     }
 
     @MainActor
-    private func allowNotifications() {
+    private func type(_ text: String, into field: String, _ app: XCUIApplication) {
+        let box = app.textFields.matching(NSPredicate(format: "placeholderValue == %@", field)).firstMatch
+        XCTAssert(box.waitForExistence(timeout: 10), field)
+        box.tap()
+        box.typeText(text)
+    }
+
+    @MainActor
+    private func choosePhoto(_ index: Int, _ app: XCUIApplication) {
+        app.buttons["Choose from Photos"].tap()
+        let photos = app.scrollViews.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'"))
+        XCTAssert(photos.firstMatch.waitForExistence(timeout: 20), "photo picker")
+        photos.element(boundBy: index).tap()
+    }
+
+    @MainActor
+    private func allowNotifications(wait: TimeInterval = 8) {
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
-        if allow.waitForExistence(timeout: 8) { allow.tap() }
+        if allow.waitForExistence(timeout: wait) { allow.tap() }
     }
 
     /// Makes a hidden passcode the way a person would, leaving the app while it is read out.
@@ -78,7 +168,9 @@ final class HiddenCodeTests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         allowNotifications()
-        XCTAssert(app.buttons["Hidden passcode"].waitForExistence(timeout: 30))
+        XCTAssert(app.buttons["Settings"].waitForExistence(timeout: 30))
+        app.buttons["Settings"].tap()
+        XCTAssert(app.buttons["Hidden passcode"].waitForExistence(timeout: 5))
         shoot("1-start")
         app.buttons["Hidden passcode"].tap()
         XCTAssert(app.buttons["Make a hidden passcode"].waitForExistence(timeout: 10))

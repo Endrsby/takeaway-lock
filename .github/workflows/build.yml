@@ -48,6 +48,7 @@ jobs:
         run: |
           set -o pipefail
           device=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl boot "$device" && xcrun simctl bootstatus "$device" && xcrun simctl addmedia "$device" UITests/Photos/*.jpg
           xcodebuild test -project TakeawayLock.xcodeproj -scheme TakeawayLock -destination "id=$device" \
             -resultBundlePath result.xcresult CODE_SIGNING_ALLOWED=NO | grep -vE "^(    |$)" | tail -150
       - name: Save the screenshots on the screens branch

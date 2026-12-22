@@ -27,7 +27,9 @@ targets:
     type: bundle.ui-testing
     platform: iOS
     deploymentTarget: "26.0"
-    sources: [UITests]
+    sources:
+      - path: UITests
+        excludes: [Photos]
     dependencies:
       - target: TakeawayLock
     settings:
