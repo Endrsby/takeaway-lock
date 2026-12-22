@@ -104,14 +104,14 @@ struct ScheduleView: View {
                     }
                 }
                 .disabled(draft == saved)
-                Section {
-                    Button("Hidden passcode") { showingCode = true }
-                }
                 Section("Last check") {
                     Text(lastCheck)
                 }
             }
             .navigationTitle("Takeaway Lock")
+            .toolbar {
+                Button("Hidden passcode") { showingCode = true }
+            }
         }
     }
 
