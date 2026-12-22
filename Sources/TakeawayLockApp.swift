@@ -37,6 +37,7 @@ struct BlockedView: View {
         VStack(spacing: 16) {
             Text("No takeaway right now").font(.largeTitle.bold())
             Text("Blocked until \(until.formatted(date: .omitted, time: .shortened))").font(.title2)
+            Text("Last check: \(LastCheck.text)").font(.footnote).padding(.top, 24)
         }
         .multilineTextAlignment(.center)
         .foregroundStyle(.black)
@@ -74,6 +75,9 @@ struct ScheduleView: View {
                     saved = draft
                 }
                 .disabled(draft == saved)
+                Section("Last check") {
+                    Text(LastCheck.text)
+                }
             }
             .navigationTitle("Takeaway Lock")
         }
