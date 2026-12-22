@@ -19,7 +19,7 @@ struct GoalView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 14) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 14) {
                         ForEach(GoalPicture.presets) { preset in
                             Button {
                                 // A name they typed themselves is kept.
@@ -86,7 +86,7 @@ struct GoalView: View {
                 }
                 .clipShape(.rect(cornerRadius: 16))
                 .overlay { if chosen { RoundedRectangle(cornerRadius: 16).strokeBorder(Color.ink, lineWidth: 4) } }
-            Text(name).font(.app(15, chosen ? .bold : .medium)).frame(maxHeight: .infinity, alignment: .top)
+            Text(name).font(.app(14, chosen ? .bold : .medium)).frame(maxHeight: .infinity, alignment: .top)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(name)

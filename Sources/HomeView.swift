@@ -41,7 +41,7 @@ struct HomeView: View {
                     Button("Start a new goal") { sheet = .goal(startsFresh: true) }.buttonStyle(MainButton())
                 } else if savings.waitingCount > 0 {
                     Text("You skipped \(savings.waitingCount.of("takeaway", "takeaways")). That's about \(savings.waiting.shortPounds) you haven't put aside yet.")
-                        .font(.app(16))
+                        .font(.app(16)).fixedSize(horizontal: false, vertical: true)
                     Button("Put money aside") { sheet = .putAside }.buttonStyle(MainButton())
                 } else {
                     Button("Photograph a meal") { sheet = .photograph }.buttonStyle(MainButton())
@@ -58,7 +58,7 @@ struct HomeView: View {
     private func figure(_ value: String, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value).font(.app(25, .heavy))
-            Text(label).font(.app(15))
+            Text(label).font(.app(15)).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -89,11 +89,11 @@ struct BlockedView: View {
             }
         } panel: {
             VStack(alignment: .leading, spacing: 14) {
-                Text(headline).font(.app(20, .bold))
+                Text(headline).font(.app(20, .bold)).fixedSize(horizontal: false, vertical: true)
                 if !store.plan.realMeals.isEmpty {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("You could have").font(.app(16))
-                        Text(store.plan.realMeals.formatted(.list(type: .or).locale(Locale(identifier: "en_GB")))).font(.app(20, .bold))
+                        Text(store.plan.realMeals.formatted(.list(type: .or).locale(Locale(identifier: "en_GB")))).font(.app(20, .bold)).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 Button("Photograph dinner") { sheet = .photograph }.buttonStyle(MainButton())
