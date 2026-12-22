@@ -46,6 +46,8 @@ struct HomeView: View {
                 } else {
                     Button("Photograph a meal") { sheet = .photograph }.buttonStyle(MainButton())
                 }
+                // The estimate above already says so when there is a goal.
+                SkippedButton(saysWhenCounted: !savings.goal.isSet)
                 HStack {
                     Button("Meal diary") { sheet = .diary }
                     Button("I had a takeaway") { sheet = .takeaway }
@@ -62,6 +64,22 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Counts a skipped takeaway. The redirect does this too, but nothing depends on it running.
+private struct SkippedButton: View {
+    let saysWhenCounted: Bool
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        let now = store.now ?? .now
+        if !store.savings.counted(now) {
+            Button("I skipped a takeaway") { store.change { $0.avoid(now, price: store.order.saving) } }
+                .buttonStyle(TextButton())
+        } else if saysWhenCounted {
+            Text("Today's skipped takeaway is counted.").font(.app(16)).frame(maxWidth: .infinity)
+        }
     }
 }
 
@@ -97,6 +115,7 @@ struct BlockedView: View {
                     }
                 }
                 Button("Photograph dinner") { sheet = .photograph }.buttonStyle(MainButton())
+                SkippedButton(saysWhenCounted: true)
                 if goal.isSet {
                     Button("Put money aside") { sheet = .putAside }.buttonStyle(TextButton())
                 } else {

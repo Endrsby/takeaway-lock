@@ -13,8 +13,8 @@ enum Reminders {
         await refreshNudges()
     }
 
-    /// Replaces the waiting reminders. Called whenever the app or a check runs, so they always count from the latest one.
-    static func refresh() async {
+    /// Replaces the waiting reminders. Only a check restarts the "quiet" one, so it never appears if the redirect hasn't worked.
+    static func refresh(afterCheck: Bool = false) async {
         let now = Date.now
         if let expires = Signing.expires {
             for days in [2, 1] {
@@ -26,6 +26,7 @@ enum Reminders {
                 )
             }
         }
+        guard afterCheck else { return }
         await schedule(
             "quiet",
             title: "Is the redirect still working?",

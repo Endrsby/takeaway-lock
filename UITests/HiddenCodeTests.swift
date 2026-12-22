@@ -20,6 +20,10 @@ final class HiddenCodeTests: XCTestCase {
         app.buttons["Save"].firstMatch.tap()
         XCTAssert(app.staticTexts["£80 to go"].waitForExistence(timeout: 5))
 
+        // Counted by hand, then taken back by having one after all.
+        app.buttons["I skipped a takeaway"].tap()
+        XCTAssert(app.buttons["Put money aside"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["I skipped a takeaway"].exists)
         app.buttons["I had a takeaway"].tap()
         app.buttons["Save"].firstMatch.tap()
         XCTAssert(app.staticTexts["£10.16"].waitForExistence(timeout: 5))

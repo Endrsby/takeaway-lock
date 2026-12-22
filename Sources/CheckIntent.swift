@@ -13,7 +13,7 @@ struct CheckTakeawayLock: AppIntent {
         // Saved first, so "started" with no result means the check ran but was cut short.
         LastCheck.save("started")
         // Starts the "hasn't run for days" count again.
-        await Reminders.refresh()
+        await Reminders.refresh(afterCheck: true)
         // If the real time can't be confirmed, treat it as blocked: delivery apps need the internet anyway.
         if let now = await TrustedTime.shared.now() {
             guard Rules.load().blockedUntil(now) != nil else {

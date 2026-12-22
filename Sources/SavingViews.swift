@@ -89,7 +89,7 @@ struct RedirectTestView: View {
                 Text("The redirect is working.").bold()
             case .failed:
                 Text("The redirect didn't run.").bold()
-                Text("If you opened Deliveroo, it has stopped. Check that Date & Time is set automatically. Restart your iPhone and wait 5 minutes. If it still fails, delete the automation in Shortcuts and make it again.")
+                Text("If you opened Deliveroo, it has stopped. This is a reported fault in iOS 26.6. A Screen Time block still works without it, and you can count skipped takeaways yourself on the first screen.")
                 Button("Test again") {
                     RedirectTest.start()
                     result = .waiting

@@ -74,6 +74,9 @@ savings = Savings()
 savings.goal = .init(name: "A weekend away", target: 100)
 for day in 21...23 { savings.avoid(at(day, 19), price: 12) }
 guard savings.progress == 0, savings.waiting == 36, savings.waitingCount == 3 else { print("FAIL estimate counted: \(savings)"); exit(1) }
+var mistaken = savings
+mistaken.uncount(mistaken.avoided.keys.max()!)
+guard mistaken.waiting == 24, !mistaken.counted(at(23, 19)) else { print("FAIL uncount: \(mistaken)"); exit(1) }
 savings.putAside(24, at: at(23, 20))
 guard savings.totalPutAside == 24, savings.toGo == 76, savings.waitingCount == 1, savings.total == 36 else { print("FAIL put aside: \(savings)"); exit(1) }
 savings.putAside(5, at: at(23, 21))

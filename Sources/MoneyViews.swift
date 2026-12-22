@@ -75,9 +75,23 @@ struct MoneyList: View {
         List {
             section("Put aside", store.savings.putAside)
             section("Spent on takeaways", store.savings.spent)
+            skipped
         }
         .navigationTitle("Money")
         .toolbar { EditButton() }
+    }
+
+    private var skipped: some View {
+        let days = store.savings.avoided.sorted { $0.key > $1.key }
+        return Section("Skipped takeaways, estimated") {
+            if days.isEmpty { Text("Nothing yet") }
+            ForEach(days, id: \.key) { day, price in
+                LabeledContent("\(day.ukDay) \(day.ukMonth)", value: "about \(price.pounds)")
+            }
+            .onDelete { offsets in
+                store.change { savings in offsets.forEach { savings.uncount(days[$0].key) } }
+            }
+        }
     }
 
     private func section(_ title: String, _ entries: [Savings.Entry]) -> some View {

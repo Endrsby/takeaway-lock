@@ -1,7 +1,7 @@
 import Foundation
 
 /// The savings goal and the takeaway diary. Three amounts are kept apart: money the person says they
-/// have put aside, money they say they spent, and an estimate from takeaways the redirect stopped.
+/// have put aside, money they say they spent, and an estimate from skipped takeaways.
 struct Savings: Codable, Equatable {
     /// The price of each takeaway avoided, by the day it was avoided. One a day at most,
     /// so opening Deliveroo five times in an evening still counts once.
@@ -34,7 +34,7 @@ struct Savings: Codable, Equatable {
         var amount: Double
     }
 
-    /// Everything the redirect has stopped, put aside or not.
+    /// Every skipped takeaway, put aside or not.
     var total: Double { avoided.values.reduce(0, +) }
 
     /// Avoided takeaways whose money hasn't been put aside yet, oldest first.
@@ -91,6 +91,12 @@ struct Savings: Codable, Equatable {
 
     /// Whether a skipped takeaway is already counted for that day.
     func counted(_ date: Date) -> Bool { avoided[Self.day(date)] != nil }
+
+    /// Takes out a skipped takeaway that was added by mistake.
+    mutating func uncount(_ day: Date) {
+        avoided[day] = nil
+        settled.remove(day)
+    }
 
     func takeaways(inMonthOf date: Date) -> Int {
         spent.filter { TrustedTime.calendar.isDate($0.date, equalTo: date, toGranularity: .month) }.count
