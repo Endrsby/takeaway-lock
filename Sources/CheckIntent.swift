@@ -71,11 +71,19 @@ enum LastCheck {
 
 /// A test the person starts, then opens a delivery app. If no check runs, the redirect has stopped.
 enum RedirectTest {
-    private static let key = "testStartedAtCount"
+    private static let key = "testStartedAtCount", timeKey = "testStartedAt"
 
-    static var isRunning: Bool { UserDefaults.standard.object(forKey: key) != nil }
+    /// A test nobody finished ends by itself after ten minutes, so it can't stop skipped takeaways being counted.
+    static var isRunning: Bool {
+        guard UserDefaults.standard.object(forKey: key) != nil,
+              let started = UserDefaults.standard.object(forKey: timeKey) as? Date else { return false }
+        return abs(started.timeIntervalSinceNow) < 600
+    }
 
-    static func start() { UserDefaults.standard.set(LastCheck.count, forKey: key) }
+    static func start() {
+        UserDefaults.standard.set(LastCheck.count, forKey: key)
+        UserDefaults.standard.set(Date.now, forKey: timeKey)
+    }
 
     static func stop() { UserDefaults.standard.removeObject(forKey: key) }
 

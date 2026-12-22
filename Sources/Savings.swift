@@ -18,7 +18,14 @@ struct Savings: Codable, Equatable {
 
     struct Goal: Codable, Equatable {
         var name = ""
+        /// Always typed by the person. Nothing is suggested.
         var target = 0.0
+        /// One of `GoalPicture.presets`, or `GoalPicture.own` for the person's photo.
+        var picture = ""
+        /// Money put aside before this belongs to an earlier goal.
+        var started: Date?
+
+        var isSet: Bool { target > 0 }
     }
 
     struct Entry: Codable, Equatable, Identifiable {
@@ -38,7 +45,9 @@ struct Savings: Codable, Equatable {
     var waitingCount: Int { unsettled.count }
     var waiting: Double { unsettled.reduce(0) { $0 + $1.price } }
 
-    var totalPutAside: Double { putAside.reduce(0) { $0 + $1.amount } }
+    var totalPutAside: Double {
+        putAside.filter { entry in goal.started.map { entry.date >= $0 } ?? true }.reduce(0) { $0 + $1.amount }
+    }
     var toGo: Double { max(0, goal.target - totalPutAside) }
 
     /// How much of the goal is really there, from 0 to 1. Estimates never count.
@@ -78,6 +87,13 @@ struct Savings: Codable, Equatable {
         start(now)
         let day = Self.day(now)
         if avoided[day] == nil { avoided[day] = price }
+    }
+
+    /// Whether a skipped takeaway is already counted for that day.
+    func counted(_ date: Date) -> Bool { avoided[Self.day(date)] != nil }
+
+    func takeaways(inMonthOf date: Date) -> Int {
+        spent.filter { TrustedTime.calendar.isDate($0.date, equalTo: date, toGranularity: .month) }.count
     }
 
     /// Records a takeaway, starts the streak again, and takes back anything counted today.

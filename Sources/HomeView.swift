@@ -1,0 +1,113 @@
+import SwiftUI
+
+struct HomeView: View {
+    @Environment(Store.self) private var store
+    @Binding var sheet: RootView.Sheet?
+
+    private var savings: Savings { store.savings }
+    private var now: Date { store.now ?? .now }
+    private var done: Bool { savings.goal.isSet && savings.progress >= 1 }
+
+    var body: some View {
+        PictureScreen(
+            goal: savings.goal,
+            progress: savings.progress,
+            label: savings.goal.isSet ? "\(savings.totalPutAside.shortPounds) put aside" : nil
+        ) {
+            HStack(alignment: .top) {
+                Button { sheet = .goal(startsFresh: false) } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(savings.goal.isSet ? savings.goal.name : "What are you saving for?")
+                            .font(.app(31, .heavy)).multilineTextAlignment(.leading)
+                        if savings.goal.isSet {
+                            Text(done ? "You've got there" : "\(savings.toGo.shortPounds) to go").font(.app(18))
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+                Spacer()
+                SettingsIcon(sheet: $sheet)
+            }
+        } panel: {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top, spacing: 24) {
+                    figure(savings.days(now).of("day", "days"), "without a takeaway")
+                    figure(savings.spent(inMonthOf: now).shortPounds, "spent on takeaways in \(now.ukMonth)")
+                }
+                .padding(.bottom, 6)
+                if !savings.goal.isSet {
+                    Button("Choose a goal") { sheet = .goal(startsFresh: false) }.buttonStyle(MainButton())
+                } else if done {
+                    Button("Start a new goal") { sheet = .goal(startsFresh: true) }.buttonStyle(MainButton())
+                } else if savings.waitingCount > 0 {
+                    Text("You skipped \(savings.waitingCount.of("takeaway", "takeaways")). That's about \(savings.waiting.shortPounds) you haven't put aside yet.")
+                        .font(.app(16))
+                    Button("Put money aside") { sheet = .putAside }.buttonStyle(MainButton())
+                } else {
+                    Button("Photograph a meal") { sheet = .photograph }.buttonStyle(MainButton())
+                }
+                HStack {
+                    Button("Meal diary") { sheet = .diary }
+                    Button("I had a takeaway") { sheet = .takeaway }
+                }
+                .buttonStyle(TextButton())
+            }
+        }
+    }
+
+    private func figure(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value).font(.app(25, .heavy))
+            Text(label).font(.app(15))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct BlockedView: View {
+    let until: Date
+    @Environment(Store.self) private var store
+    @Binding var sheet: RootView.Sheet?
+
+    private var goal: Savings.Goal { store.savings.goal }
+
+    var body: some View {
+        PictureScreen(
+            goal: goal,
+            progress: store.savings.progress,
+            label: goal.isSet ? "\(store.savings.totalPutAside.shortPounds) put aside" : nil,
+            panelColor: .block
+        ) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("Blocked until \(until.ukTime)").font(.app(18, .bold))
+                    Spacer()
+                    SettingsIcon(sheet: $sheet)
+                }
+                Text(goal.isSet ? "This, or \(store.order.craving)?" : "No takeaway right now").font(.app(42, .heavy))
+            }
+        } panel: {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(headline).font(.app(20, .bold))
+                if !store.plan.realMeals.isEmpty {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("You could have").font(.app(16))
+                        Text(store.plan.realMeals.formatted(.list(type: .or).locale(Locale(identifier: "en_GB")))).font(.app(20, .bold))
+                    }
+                }
+                Button("Photograph dinner") { sheet = .photograph }.buttonStyle(MainButton())
+                if goal.isSet {
+                    Button("Put money aside") { sheet = .putAside }.buttonStyle(TextButton())
+                } else {
+                    Button("Choose what you're saving for") { sheet = .goal(startsFresh: false) }.buttonStyle(TextButton())
+                }
+            }
+        }
+    }
+
+    private var headline: String {
+        if !store.plan.trimmedReason.isEmpty { return store.plan.trimmedReason }
+        return "Staying in tonight keeps about \(store.order.saving.shortPounds) in your pocket."
+    }
+}

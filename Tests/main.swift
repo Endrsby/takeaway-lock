@@ -1,6 +1,6 @@
 import Foundation
 
-// Run with: swiftc Sources/{Schedule,TrustedTime,Timelock,HiddenCode,Savings,Prices,UsualOrder,Plan,Reminders}.swift Tests/main.swift -o /tmp/t && /tmp/t
+// Run with: swiftc Sources/{Schedule,TrustedTime,Timelock,HiddenCode,Savings,Prices,UsualOrder,Diary,Plan,Reminders}.swift Tests/main.swift -o /tmp/t && /tmp/t
 var calendar = Calendar(identifier: .gregorian)
 calendar.timeZone = TimeZone(identifier: "Europe/London")!
 func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
@@ -84,8 +84,26 @@ guard savings.totalPutAside == 24, savings.waitingCount == 0, savings.spent(inMo
 guard savings.spent(inMonthOf: at(24, 9).addingTimeInterval(20 * 86400)) == 0 else { print("FAIL next month"); exit(1) }
 savings.putAside(500, at: at(24, 9))
 guard savings.progress == 1, savings.toGo == 0 else { print("FAIL goal reached: \(savings)"); exit(1) }
+savings.goal = .init(name: "New shoes", target: 50, started: at(25, 9))
+guard savings.totalPutAside == 0 else { print("FAIL old money counted for a new goal"); exit(1) }
+savings.putAside(10, at: at(25, 10))
+guard savings.totalPutAside == 10, savings.progress == 0.2 else { print("FAIL new goal: \(savings)"); exit(1) }
 guard try JSONDecoder().decode(Savings.self, from: JSONEncoder().encode(savings)) == savings else { print("FAIL saving to disk"); exit(1) }
 print("ok goal")
+
+// The meal diary
+let diary = Diary(folder: .temporaryDirectory.appending(path: "diary-\(UUID())"))
+guard diary.all().isEmpty else { print("FAIL diary should start empty"); exit(1) }
+var pasta = Meal(date: at(20, 19), name: "Pasta")
+try diary.add(pasta, photo: Data([1, 2, 3]))
+try diary.add(Meal(date: at(21, 19)), photo: Data([4]))
+pasta.name = "Pasta and pesto"
+try diary.update(pasta)
+guard diary.all().map(\.name) == ["", "Pasta and pesto"], try Data(contentsOf: diary.photo(pasta)) == Data([1, 2, 3]) else { print("FAIL diary: \(diary.all())"); exit(1) }
+guard try diary.folder.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true else { print("FAIL diary would be backed up"); exit(1) }
+try diary.remove(pasta)
+guard diary.all().count == 1, !FileManager.default.fileExists(atPath: diary.photo(pasta).path()) else { print("FAIL diary delete"); exit(1) }
+print("ok diary")
 
 // The dinner nudge
 var plan = Plan()

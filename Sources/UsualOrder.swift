@@ -14,6 +14,14 @@ struct UsualOrder: Codable, Equatable {
     /// For one person.
     var homeMeal = typicalHomeMeal
 
+    /// How the blocked screen names it: "This, or a curry?"
+    var craving: String {
+        [
+            "Indian": "a curry", "Chinese": "a Chinese", "Pizza": "a pizza", "Fish and chips": "fish and chips",
+            "Kebab": "a kebab", "Chicken and chips": "chicken and chips", "Burger": "a burger",
+        ][cuisine] ?? "a takeaway"
+    }
+
     /// One main, for one person.
     var typical: Double { Prices.typical(cuisine, in: region).price }
     var takeaway: Double { lastOrder ?? typical * Double(people) }

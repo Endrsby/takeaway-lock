@@ -7,5 +7,15 @@
 	<array>
 		<string>audio</string>
 	</array>
+	<key>UIAppFonts</key>
+	<array>
+		<string>SchibstedGrotesk-500.ttf</string>
+		<string>SchibstedGrotesk-700.ttf</string>
+		<string>SchibstedGrotesk-800.ttf</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>To photograph your meals. The photos stay on this iPhone.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>To save copies of your meal photos when you ask.</string>
 </dict>
 </plist>

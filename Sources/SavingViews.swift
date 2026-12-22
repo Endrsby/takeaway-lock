@@ -1,42 +1,5 @@
 import SwiftUI
 
-extension Double {
-    var pounds: String { formatted(.currency(code: "GBP").locale(Locale(identifier: "en_GB"))) }
-}
-
-/// Days without a takeaway and the money kept.
-struct SavingsSection: View {
-    let now: Date
-    @State private var savings = Savings.load()
-    @State private var order = UsualOrder.load()
-    @State private var choosing = false
-    @State private var confirming = false
-
-    var body: some View {
-        Section {
-            LabeledContent("Days without a takeaway", value: "\(savings.days(now))")
-            LabeledContent("Money saved, about", value: savings.total.pounds)
-            Button("Each skipped takeaway saves about \(order.saving.pounds)") { choosing = true }
-                .sheet(isPresented: $choosing) { UsualOrderView(order: $order) }
-            Button("I had a takeaway") { confirming = true }
-                .confirmationDialog("Start your days again from today?", isPresented: $confirming, titleVisibility: .visible) {
-                    Button("Yes, start again") {
-                        savings.hadTakeaway(now, cost: order.takeaway)
-                        savings.save()
-                    }
-                }
-        } footer: {
-            Text("Counts one order for each day the redirect stops you.")
-        }
-        // Sheets go on the buttons: on a section, SwiftUI would repeat them for every row.
-        .onAppear {
-            savings = .load()
-            savings.start(now)
-            savings.save()
-        }
-    }
-}
-
 /// Shows how each saving is worked out, and lets every part of it be changed.
 struct UsualOrderView: View {
     @Binding var order: UsualOrder
@@ -92,8 +55,8 @@ struct UsualOrderView: View {
                 lastOrder = order.lastOrder.map(Self.text) ?? ""
                 homeMeal = Self.text(order.homeMeal)
             }
-            .onChange(of: lastOrder) { order.lastOrder = Self.number(lastOrder).flatMap { $0 > 0 ? $0 : nil } }
-            .onChange(of: homeMeal) { order.homeMeal = Self.number(homeMeal) ?? UsualOrder.typicalHomeMeal }
+            .onChange(of: lastOrder) { order.lastOrder = Double(typed: lastOrder).flatMap { $0 > 0 ? $0 : nil } }
+            .onChange(of: homeMeal) { order.homeMeal = Double(typed: homeMeal) ?? UsualOrder.typicalHomeMeal }
             .onChange(of: order) { order.save() }
         }
     }
@@ -103,10 +66,6 @@ struct UsualOrderView: View {
     }
 
     private static func text(_ value: Double) -> String { String(format: "%.2f", value) }
-
-    private static func number(_ text: String) -> Double? {
-        Double(text.replacingOccurrences(of: ",", with: ".")).flatMap { (0..<1000).contains($0) ? $0 : nil }
-    }
 }
 
 /// Shows whether the redirect runs when a delivery app opens.
