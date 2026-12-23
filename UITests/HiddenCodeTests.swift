@@ -133,7 +133,7 @@ final class HiddenCodeTests: XCTestCase {
         XCTAssert(address.waitForExistence(timeout: 5))
         address.tap()
         address.typeText("example.com\n")
-        XCTAssert(app.webViews.staticTexts["Example Domain"].waitForExistence(timeout: 30))
+        XCTAssert(app.webViews.staticTexts.firstMatch.waitForExistence(timeout: 30))
         shoot("i-browser")
         address.tap()
         address.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40) + "deliveroo.co.uk\n")

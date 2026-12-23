@@ -3,12 +3,16 @@ on:
   push:
     branches-ignore: [builds, screens]
   workflow_dispatch:
+    inputs:
+      tests:
+        description: Screen tests to run on their own, separated by spaces
 permissions:
   contents: write
 env:
   DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
 jobs:
   build:
+    if: ${{ !inputs.tests }}
     runs-on: xcode-27
     timeout-minutes: 20
     steps:
@@ -47,11 +51,14 @@ jobs:
       - uses: actions/checkout@v4
       - run: Tools/voice.sh && brew install xcodegen && xcodegen
       - name: Use the app in a simulator
+        env:
+          TESTS: ${{ inputs.tests }}
         run: |
           set -o pipefail
           device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | endswith("iOS-27-2")) | .value[] | select(.name == "iPhone 17")][0].udid')
           xcrun simctl boot "$device" && xcrun simctl bootstatus "$device" && xcrun simctl addmedia "$device" UITests/Photos/*.jpg
           xcodebuild test -project TakeawayLock.xcodeproj -scheme TakeawayLock -destination "id=$device" \
+            $(for test in $TESTS; do echo "-only-testing:UITests/HiddenCodeTests/$test"; done) \
             -resultBundlePath result.xcresult CODE_SIGNING_ALLOWED=NO | grep -vE "^(    |$)" | tail -150
       - name: Save the screenshots on the screens branch
         if: always()
