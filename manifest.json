@@ -1,0 +1,95 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "05C22DCA-6EC8-42A1-8643-809849D2E8EC",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "89A56CD8-628A-4A5A-99DE-64E6C819B0A9.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "i-browser-shut_0_3D7AD7B1-B152-4D94-8B68-D5F77BB5A09A.png",
+        "timestamp" : 1797992086.239
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "05C22DCA-6EC8-42A1-8643-809849D2E8EC",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "BD5AF79E-4C05-4AB5-A2BE-1FEFF60A61FB.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "i-browser_0_323A1713-446C-41F6-A4F7-95C88C6994F6.png",
+        "timestamp" : 1797992073.755
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "05C22DCA-6EC8-42A1-8643-809849D2E8EC",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "1054DE2C-F552-4AA4-ADCC-6733C938D254.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "h-progress_0_385A5A9A-AC69-4702-BFD4-7FFB84EB535B.png",
+        "timestamp" : 1797992047.645
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "05C22DCA-6EC8-42A1-8643-809849D2E8EC",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "584BF628-40DB-42EA-B877-4B32754D46BB.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "f-blocked_0_9B2169F4-2AA5-4EC3-AAA9-D54843DFDEBE.png",
+        "timestamp" : 1797992043.298
+      }
+    ],
+    "testIdentifier" : "HiddenCodeTests/testBlockedScreen()",
+    "testIdentifierURL" : "test://com.apple.xcode/TakeawayLock/UITests/HiddenCodeTests/testBlockedScreen"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "05C22DCA-6EC8-42A1-8643-809849D2E8EC",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "05386B60-288E-4C97-821A-012BB98825B4.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "d-diary_0_F3DBCC68-46F5-4B29-8B7D-A4567F10A6DC.png",
+        "timestamp" : 1797992205.912
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "05C22DCA-6EC8-42A1-8643-809849D2E8EC",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "BA063251-FAE1-437D-BD3D-DF34AD5A45F1.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "g-home_0_A8292F91-70EE-49EE-BD08-3D6588723B02.png",
+        "timestamp" : 1797992202.712
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "05C22DCA-6EC8-42A1-8643-809849D2E8EC",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "C72C713F-C45B-40A2-A5A3-0E635052F238.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "c-meal_0_38B5898A-19CA-4F64-864A-52FE408BD66A.png",
+        "timestamp" : 1797992196.689
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "05C22DCA-6EC8-42A1-8643-809849D2E8EC",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "53934583-BBB9-4876-A1D7-78D0DD0D3D57.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "b-goal_0_33F1EDC6-FC2B-4615-8C03-3819292AEF0C.png",
+        "timestamp" : 1797992129.97
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "05C22DCA-6EC8-42A1-8643-809849D2E8EC",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "2EEB1540-E2A3-467C-B2E0-2B8092A5D059.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "a-empty_0_BCC11AC2-4DC7-4AE6-B31B-2F94C3B17391.png",
+        "timestamp" : 1797992121.832
+      }
+    ],
+    "testIdentifier" : "HiddenCodeTests/testGoalAndDiary()",
+    "testIdentifierURL" : "test://com.apple.xcode/TakeawayLock/UITests/HiddenCodeTests/testGoalAndDiary"
+  }
+]
