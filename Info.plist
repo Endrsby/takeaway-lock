@@ -13,6 +13,12 @@
 		<string>SchibstedGrotesk-700.ttf</string>
 		<string>SchibstedGrotesk-800.ttf</string>
 	</array>
+	<!-- Lets the browser open older sites that have no secure version. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoadsInWebContent</key>
+		<true/>
+	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>To photograph your meals. The photos stay on this iPhone.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

@@ -62,6 +62,7 @@ struct HomeView: View {
                     Button("I had a takeaway") { sheet = .takeaway }
                 }
                 .buttonStyle(TextButton())
+                Button("Browse the web") { sheet = .web }.buttonStyle(TextButton())
             }
         }
     }
@@ -187,6 +188,7 @@ struct BlockedView: View {
                     Button("Goal and stamps") { showProgress() }
                 }
                 .buttonStyle(TextButton())
+                Button("Browse the web") { sheet = .web }.buttonStyle(TextButton())
             }
         }
     }

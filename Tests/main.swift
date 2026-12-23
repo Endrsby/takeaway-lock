@@ -80,6 +80,19 @@ guard saved == separate, older == shared else { print("FAIL saved hours: \(saved
 guard Plan().nudgeTimes(for: separate).map(\.hour) == [10, 17] else { print("FAIL separate nudge"); exit(1) }
 print("ok separate hours")
 
+// The browser: delivery sites are recognised, and typing either opens an address or searches.
+for site in ["https://deliveroo.co.uk/menu", "https://www.ubereats.com/gb", "https://www.just-eat.co.uk", "https://deliveroo-co-uk.translate.goog/", "https://www.uber.com/gb/en/eats/"] {
+    guard WebSites.isDelivery(URL(string: site)) else { print("FAIL \(site) should be shut"); exit(1) }
+}
+for site in ["https://www.google.com/search?q=deliveroo", "https://www.bbc.co.uk/food", "https://www.uber.com/gb/en/ride/", "about:blank"] {
+    guard !WebSites.isDelivery(URL(string: site)) else { print("FAIL \(site) should open"); exit(1) }
+}
+for (typed, want) in [("bbc.co.uk", "https://bbc.co.uk"), (" https://a.com/b ", "https://a.com/b"), ("easy pasta", "https://www.google.com/search?q=easy%20pasta"), ("1+1", "https://www.google.com/search?q=1%2B1"), ("weather", "https://www.google.com/search?q=weather")] {
+    guard WebSites.url(typed: typed)?.absoluteString == want else { print("FAIL typed \(typed): \(String(describing: WebSites.url(typed: typed)))"); exit(1) }
+}
+guard WebSites.url(typed: "  ") == nil else { print("FAIL nothing typed"); exit(1) }
+print("ok browser")
+
 // Savings
 var savings = Savings()
 savings.start(at(21, 12))

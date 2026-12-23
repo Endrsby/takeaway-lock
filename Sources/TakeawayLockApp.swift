@@ -21,13 +21,15 @@ struct TakeawayLockApp: App {
 
 struct RootView: View {
     enum Sheet: Identifiable {
-        case goal(startsFresh: Bool), settings, diary, photograph, putAside, takeaway
+        case goal(startsFresh: Bool), settings, diary, photograph, putAside, takeaway, web
 
         var id: String { "\(self)" }
     }
 
     @Environment(Store.self) private var store
     @State private var sheet: Sheet?
+    /// Kept here so a page is still open after closing the browser.
+    @State private var browser = Browser()
     /// Whether to show the goal and stamps during a block. The redirect always lands on the blocked screen.
     @State private var showsProgress = false
     @Environment(\.scenePhase) private var phase
@@ -60,9 +62,12 @@ struct RootView: View {
             case .photograph: AddMealView()
             case .putAside: PutAsideView()
             case .takeaway: HadTakeawayView()
+            case .web: BrowserView(browser: browser)
             }
         }
         .onChange(of: phase) { _, phase in if phase == .background { showsProgress = false } }
+        // The redirect has to land on the blocked screen, not behind a web page.
+        .onChange(of: store.lastCheck) { if case .web = sheet, store.blockedUntil != nil { sheet = nil } }
         .task { await store.keepUpToDate() }
         .task { await Reminders.ask() }
     }

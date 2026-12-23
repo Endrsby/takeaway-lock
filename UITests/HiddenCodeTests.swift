@@ -125,6 +125,22 @@ final class HiddenCodeTests: XCTestCase {
         shoot("h-progress")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Blocked until'")).firstMatch.tap()
         XCTAssert(app.staticTexts["This, or a curry?"].waitForExistence(timeout: 5))
+
+        // Ordinary sites open during a block, and delivery sites don't.
+        app.swipeUp()
+        app.buttons["Browse the web"].tap()
+        let address = app.textFields["Search or type an address"]
+        XCTAssert(address.waitForExistence(timeout: 5))
+        address.tap()
+        address.typeText("example.com\n")
+        XCTAssert(app.webViews.staticTexts["Example Domain"].waitForExistence(timeout: 30))
+        shoot("i-browser")
+        address.tap()
+        address.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40) + "deliveroo.co.uk\n")
+        XCTAssert(app.staticTexts["Delivery sites are shut during your blocked hours."].waitForExistence(timeout: 10))
+        shoot("i-browser-shut")
+        app.buttons["Close"].tap()
+        app.swipeDown()
         app.buttons["Settings"].tap()
         app.buttons["Blocked days and hours"].tap()
         XCTAssert(app.switches["Monday"].waitForExistence(timeout: 5))
