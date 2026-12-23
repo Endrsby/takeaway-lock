@@ -13,14 +13,18 @@ struct Plan: Codable, Equatable {
         meals.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
     }
 
-    func nudgeTime(for schedule: Schedule) -> Int { chosenTime ?? max(0, schedule.start - 60) }
+    /// The time on `day`, or on the first blocked day of the week if that is left out.
+    func nudgeTime(for schedule: Schedule, on day: Int? = nil) -> Int {
+        let day = day ?? [2, 3, 4, 5, 6, 7, 1].first(where: schedule.days.contains) ?? 2
+        return chosenTime ?? max(0, schedule.hours(on: day).start - 60)
+    }
 
     /// The weekly times to nudge at: once on each day a block starts.
     func nudgeTimes(for schedule: Schedule) -> [DateComponents] {
         guard nudges else { return [] }
-        let time = nudgeTime(for: schedule)
-        return schedule.days.sorted().map {
-            DateComponents(timeZone: TrustedTime.calendar.timeZone, hour: time / 60, minute: time % 60, weekday: $0)
+        return schedule.days.sorted().map { day in
+            let time = nudgeTime(for: schedule, on: day)
+            return DateComponents(timeZone: TrustedTime.calendar.timeZone, hour: time / 60, minute: time % 60, weekday: day)
         }
     }
 

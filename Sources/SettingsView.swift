@@ -108,20 +108,36 @@ struct HoursView: View {
             }
             Group {
                 Section("Days") {
-                    ForEach([2, 3, 4, 5, 6, 7, 1], id: \.self) { day in
+                    ForEach(Self.week, id: \.self) { day in
                         Toggle(Calendar.current.weekdaySymbols[day - 1], isOn: Binding(
                             get: { draft.days.contains(day) },
                             set: { if $0 { draft.days.insert(day) } else { draft.days.remove(day) } }
                         ))
                         .tint(.green)
                     }
+                    Toggle("Different hours each day", isOn: $draft.separate).tint(.green)
+                }
+                if draft.separate {
+                    ForEach(Self.week.filter(draft.days.contains), id: \.self) { day in
+                        Section {
+                            DatePicker("From", selection: own(day, \.start).asTime, displayedComponents: .hourAndMinute)
+                            DatePicker("To", selection: own(day, \.end).asTime, displayedComponents: .hourAndMinute)
+                        } header: {
+                            Text(Calendar.current.weekdaySymbols[day - 1])
+                        } footer: {
+                            let hours = draft.hours(on: day)
+                            if hours.end <= hours.start { Text("Ends on \(Calendar.current.weekdaySymbols[day % 7]).") }
+                        }
+                    }
                 }
                 Section {
-                    DatePicker("From", selection: $draft.start.asTime, displayedComponents: .hourAndMinute)
-                    DatePicker("To", selection: $draft.end.asTime, displayedComponents: .hourAndMinute)
-                    Button("Save", action: save).disabled(draft == rules.current && rules.chosen)
+                    if !draft.separate {
+                        DatePicker("From", selection: $draft.start.asTime, displayedComponents: .hourAndMinute)
+                        DatePicker("To", selection: $draft.end.asTime, displayedComponents: .hourAndMinute)
+                    }
+                    Button("Save", action: save).disabled(draft.matches(rules.current) && rules.chosen)
                 } header: {
-                    Text("Hours")
+                    if !draft.separate { Text("Hours") }
                 } footer: {
                     if rules.removesHours(draft) {
                         Text("You're removing blocked hours, so the old ones stay for 24 more hours.")
@@ -135,6 +151,19 @@ struct HoursView: View {
             .disabled(store.blockedUntil != nil)
         }
         .navigationTitle("Blocked hours")
+    }
+
+    private static let week = [2, 3, 4, 5, 6, 7, 1]
+
+    private func own(_ day: Int, _ time: WritableKeyPath<Schedule.Hours, Int>) -> Binding<Int> {
+        Binding(
+            get: { draft.hours(on: day)[keyPath: time] },
+            set: {
+                var hours = draft.hours(on: day)
+                hours[keyPath: time] = $0
+                draft.own?[day] = hours
+            }
+        )
     }
 
     private func save() {

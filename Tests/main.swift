@@ -57,6 +57,29 @@ rules = Rules(evening, chosen: true)
 rules.choose(Schedule(days: evening.days, start: 22 * 60, end: 2 * 60), at: monday)
 check("moved hours join up", rules.blockedUntil(at(21, 18)), at(22, 2))
 
+// Different hours on each day. Monday 11:00 to 06:00, Tuesday 18:00 to 23:00.
+var separate = Schedule(days: [2, 3], start: 11 * 60, end: 6 * 60)
+let shared = separate
+separate.separate = true
+guard separate.matches(shared), separate.covers(shared), shared.covers(separate) else { print("FAIL turning separate hours on changed them"); exit(1) }
+separate.own?[3] = .init(start: 18 * 60, end: 23 * 60)
+check("separate, first day", separate.blockedUntil(at(21, 11), calendar: calendar), at(22, 6))
+check("separate, overnight", separate.blockedUntil(at(22, 5, 59), calendar: calendar), at(22, 6))
+check("separate, gap", separate.blockedUntil(at(22, 12), calendar: calendar), nil)
+check("separate, second day", separate.blockedUntil(at(22, 18), calendar: calendar), at(22, 23))
+check("separate, day off", separate.blockedUntil(at(23, 12), calendar: calendar), nil)
+guard separate.summary == "Mon, Tue, different hours", !separate.matches(shared) else { print("FAIL separate summary: \(separate.summary)"); exit(1) }
+rules = Rules(shared, chosen: true)
+guard rules.removesHours(separate) else { print("FAIL shorter Tuesday should count as removing"); exit(1) }
+rules.choose(separate, at: at(22, 8))
+check("separate, removed hours stay", rules.blockedUntil(at(22, 12)), at(23, 6))
+check("separate, removed hours go", rules.blockedUntil(at(29, 12)), nil)
+let saved = try JSONDecoder().decode(Schedule.self, from: JSONEncoder().encode(separate))
+let older = try JSONDecoder().decode(Schedule.self, from: Data(#"{"days":[2,3],"start":660,"end":360}"#.utf8))
+guard saved == separate, older == shared else { print("FAIL saved hours: \(saved) \(older)"); exit(1) }
+guard Plan().nudgeTimes(for: separate).map(\.hour) == [10, 17] else { print("FAIL separate nudge"); exit(1) }
+print("ok separate hours")
+
 // Savings
 var savings = Savings()
 savings.start(at(21, 12))

@@ -8,6 +8,32 @@ struct Schedule: Codable, Equatable {
     var start = 18 * 60
     /// Minutes after midnight. At or before `start` means the block ends the next day.
     var end = 23 * 60
+    /// Days with their own hours instead of `start` and `end`. Optional so that hours saved before 2.0 still load.
+    var own: [Int: Hours]?
+
+    struct Hours: Codable, Equatable {
+        /// Minutes after midnight. An `end` at or before `start` is on the next day.
+        var start: Int
+        var end: Int
+
+        var length: Int { end <= start ? end + 1440 - start : end - start }
+        var text: String {
+            let time = { (minutes: Int) in String(format: "%02d:%02d", minutes / 60, minutes % 60) }
+            return "\(time(start)) to \(time(end))"
+        }
+    }
+
+    /// The hours of the block that starts on `day`, whether or not that day is chosen.
+    func hours(on day: Int) -> Hours { own?[day] ?? Hours(start: start, end: end) }
+
+    /// Turns separate hours for each day on, starting from the shared ones, or off.
+    var separate: Bool {
+        get { own != nil }
+        set { own = newValue ? Dictionary(uniqueKeysWithValues: (1...7).map { ($0, hours(on: $0)) }) : nil }
+    }
+
+    /// Whether both block the same minutes, however they are written down.
+    func matches(_ other: Schedule) -> Bool { days == other.days && days.allSatisfy { hours(on: $0) == other.hours(on: $0) } }
 
     /// When the current block ends, or nil if nothing is blocked at `now`.
     func blockedUntil(_ now: Date, calendar: Calendar = TrustedTime.calendar) -> Date? {
@@ -15,11 +41,13 @@ struct Schedule: Codable, Equatable {
         var latest: Date?
         // A block that started yesterday can still be running.
         for offset in [-1, 0] {
-            guard let day = calendar.date(byAdding: .day, value: offset, to: today),
-                  days.contains(calendar.component(.weekday, from: day)),
-                  let from = Self.time(start, on: day, calendar),
-                  let endDay = calendar.date(byAdding: .day, value: end <= start ? 1 : 0, to: day),
-                  let until = Self.time(end, on: endDay, calendar),
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today) else { continue }
+            let weekday = calendar.component(.weekday, from: day)
+            let hours = self.hours(on: weekday)
+            guard days.contains(weekday),
+                  let from = Self.time(hours.start, on: day, calendar),
+                  let endDay = calendar.date(byAdding: .day, value: hours.end <= hours.start ? 1 : 0, to: day),
+                  let until = Self.time(hours.end, on: endDay, calendar),
                   from <= now, now < until
             else { continue }
             latest = max(latest ?? until, until)
@@ -37,8 +65,9 @@ struct Schedule: Codable, Equatable {
         case [1, 7]: "Weekends"
         default: [2, 3, 4, 5, 6, 7, 1].filter(days.contains).map { names[$0 - 1] }.joined(separator: ", ")
         }
-        let time = { (minutes: Int) in String(format: "%02d:%02d", minutes / 60, minutes % 60) }
-        return "\(which), \(time(start)) to \(time(end))"
+        let times = days.map(hours(on:))
+        guard let first = times.first, times.allSatisfy({ $0 == first }) else { return "\(which), different hours" }
+        return "\(which), \(first.text)"
     }
 
     /// Whether every minute `other` blocks is blocked by this one too.
@@ -48,9 +77,9 @@ struct Schedule: Codable, Equatable {
 
     /// Every blocked minute of a week, counted from the start of Sunday.
     private var minutes: Set<Int> {
-        let length = end <= start ? end + 1440 - start : end - start
-        return Set(days.flatMap { day in
-            (0..<length).map { ((day - 1) * 1440 + start + $0) % 10080 }
+        Set(days.flatMap { day in
+            let hours = self.hours(on: day)
+            return (0..<hours.length).map { ((day - 1) * 1440 + hours.start + $0) % 10080 }
         })
     }
 

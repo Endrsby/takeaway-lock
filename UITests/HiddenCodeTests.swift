@@ -93,6 +93,13 @@ final class HiddenCodeTests: XCTestCase {
         // Run during the default hours, that choice starts a block straight away, which locks this page.
         Thread.sleep(forTimeInterval: 3)
         if !app.switches["Monday"].isEnabled { return }
+        // Each day can have its own hours.
+        app.switches["Different hours each day"].switches.firstMatch.tap()
+        app.swipeUp()
+        shoot("e-separate-hours")
+        app.swipeDown()
+        app.swipeDown()
+        app.switches["Different hours each day"].switches.firstMatch.tap()
         app.switches["Monday"].switches.firstMatch.tap()
         app.swipeUp()
         XCTAssert(app.staticTexts["You're removing blocked hours, so the old ones stay for 24 more hours."].waitForExistence(timeout: 5))
